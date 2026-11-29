@@ -451,3 +451,5 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   older than 60 min = urgent repeat as before. Before 2 cards -> after 1. No admin reports in «Бот»; calls 0; Railway: no errors.
 - 29.11 growth: product facts (pfact:<handle>) are now also learnt from the team's Gmail replies (email route teamReplied -> learnProductFact with the
   client's last e-mail; #1921 «Black Shoe Stockings Latex: pole grip + knee pads»). Durable facts only, never stock / dates / prices.
+- 29.11 owner: «на сайте автосинхронизация с Pleaser» -> get_product brief: other_sizes_on_order (also single-variant items) + on_order_means = the supplier HAS them,
+  not_available_now = sold out at the supplier too; knowledge ON ORDER: never «we're checking with Pleaser» / handoff for availability (4c778c6). Phone sees the same tool output.
