@@ -279,16 +279,24 @@ async function publishStory(id: string) {
     const c = await fetch(`${IG_API}/${ig}/media`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ image_url: img, media_type: "STORIES", access_token: token }) });
     const cj = (await c.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
     if (!cj.id) throw new Error(cj.error?.message || `container HTTP ${c.status}`);
-    for (let i = 0; i < 10; i++) {   // wait for the container (images are usually ready at once)
+    for (let i = 0; i < 20; i++) {   // wait for the container (images are usually ready at once; PM 29.11: 30 s was not always enough)
       const s = await fetch(`${IG_API}/${cj.id}?fields=status_code&access_token=${encodeURIComponent(token)}`);
       const sj = (await s.json().catch(() => ({}))) as { status_code?: string };
       if (sj.status_code === "FINISHED") break;
       if (sj.status_code === "ERROR") throw new Error("Instagram could not process the image");
       await new Promise((ok) => setTimeout(ok, 3000));
     }
-    const p = await fetch(`${IG_API}/${ig}/media_publish`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ creation_id: cj.id, access_token: token }) });
-    const pj = (await p.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
-    if (!pj.id) throw new Error(pj.error?.message || `publish HTTP ${p.status}`);
+    // PM 29.11: the 21:00 frame failed with «Media ID is not available» (container not ready yet) -> retry the publish a few times
+    let pj: { id?: string; error?: { message?: string } } = {};
+    let pStatus = 0;
+    for (let k = 0; k < 4; k++) {
+      const p = await fetch(`${IG_API}/${ig}/media_publish`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ creation_id: cj.id, access_token: token }) });
+      pStatus = p.status;
+      pj = (await p.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
+      if (pj.id || !/not available|not ready|try again/i.test(pj.error?.message || "")) break;
+      await new Promise((ok) => setTimeout(ok, 10000));
+    }
+    if (!pj.id) throw new Error(pj.error?.message || `publish HTTP ${pStatus}`);
     await prisma.storyPost.update({ where: { id }, data: { status: "published", igMediaId: pj.id, publishedAt: new Date(), error: null } });
     await teamLog("out", `[сторис ${r.day} ${r.slot} опубликована]`, "Deisi");
   } catch (e) {

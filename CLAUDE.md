@@ -453,3 +453,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   client's last e-mail; #1921 «Black Shoe Stockings Latex: pole grip + knee pads»). Durable facts only, never stock / dates / prices.
 - 29.11 owner: «на сайте автосинхронизация с Pleaser» -> get_product brief: other_sizes_on_order (also single-variant items) + on_order_means = the supplier HAS them,
   not_available_now = sold out at the supplier too; knowledge ON ORDER: never «we're checking with Pleaser» / handoff for availability (4c778c6). Phone sees the same tool output.
+- 29.11 PM (~19:45Z): the 21:00 story frame failed «[smm] publish Media ID is not available» (container not ready; the owner got the JPEG to post by hand) ->
+  publishStory waits up to 60 s for FINISHED and retries media_publish 4x (10 s) on «not available / not ready». Shop team chat 17:45-19:45Z: 1 Deisi message
+  (🌙 Итоги дня) - no noise, no admin reports. Calls: none since 13:42Z.
