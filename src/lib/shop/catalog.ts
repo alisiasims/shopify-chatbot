@@ -538,7 +538,10 @@ export function brief(p: CatalogProduct, local: LocalStock = {}, extra: Extras =
     return [s.showroom ? "Showroom Tatari 64" : "", s.studio ? "Studio Ehitajate tee 114b" : ""].filter(Boolean).join(" + ");
   };
   const nowList = p.variants.filter((v) => where(v)).map((v) => `${name(v)} (${where(v)})`);
-  const orderList = multi ? p.variants.filter((v) => v.available && !where(v)).map((v) => v.title) : [];
+  const orderList = p.variants.filter((v) => v.available && !where(v)).map((v) => name(v));
+  // owner 29.11: the site syncs with Pleaser automatically - a size we can take orders for IS available at the supplier;
+  // a size that is not orderable is sold out there too (#1921 28.11: Deisi said «we're checking with Pleaser», the team answered from the site)
+  const goneList = p.variants.filter((v) => !v.available && !where(v)).map((v) => name(v));
   const x = extra[p.id] ?? {};
   // when the heel height is a variant option («38 / 9 cm»), list the options instead of one height (bug 05.11)
   const heelOptions = [...new Set(p.variants.map((v) => v.title.match(/(\d{1,2}(?:[.,]\d)?)\s?cm/i)?.[1]).filter(Boolean))];
@@ -549,12 +552,13 @@ export function brief(p: CatalogProduct, local: LocalStock = {}, extra: Extras =
     price,
     ...(p.compareAt && p.compareAt > p.priceMin ? { was: `${p.compareAt.toFixed(2)} EUR` } : {}),
     ...(heel ? { heel_height: heel } : {}),
-    in_our_stock_now: nowList.length ? nowList.slice(0, 20).join(", ") : "none (ships from the supplier, longer delivery)",
-    ...(orderList.length ? { other_sizes_on_order: orderList.slice(0, 20).join(", ") } : {}),
+    in_our_stock_now: nowList.length ? nowList.slice(0, 20).join(", ") : orderList.length ? "none (ships from the supplier, longer delivery)" : "none",
+    ...(orderList.length ? { other_sizes_on_order: orderList.slice(0, 20).join(", "), on_order_means: "the supplier HAS these (stock synced automatically) - she can order now; never «we'll check with the supplier»" } : {}),
+    ...(goneList.length ? { not_available_now: `${goneList.slice(0, 20).join(", ")} - sold out at the supplier too, cannot be ordered now` } : {}),
     // owner 05.11: the delivery time depends on the chosen size (in our stock or on order)
     delivery_by_size: {
       ...(nowList.length ? { sizes_in_our_stock: "processed in 1-2 business days after payment (or pickup / try-on the same day), then the carrier's time" } : {}),
-      ...(orderList.length || !nowList.length
+      ...(orderList.length
         ? {
             sizes_on_order: x.fast
               ? "from the supplier: delivery in 7-21 days, for these shoes usually within 14 days (we order them regularly)"
