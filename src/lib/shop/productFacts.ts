@@ -35,7 +35,7 @@ async function addFact(handle: string, fact: string) {
   await prisma.setting.upsert({ where: { key: KEY(handle) }, update: { value: JSON.stringify(list) }, create: { key: KEY(handle), value: JSON.stringify(list) } });
 }
 
-const RULES = `You read one question that DEESSE's shop assistant asked her colleagues and the colleague's answer.
+const RULES = `You read one question (a question DEESSE's shop assistant asked her colleagues, or a client's e-mail) and the colleague's answer.
 Decide whether the answer contains a DURABLE FACT ABOUT A PRODUCT that will be true for the next client too
 (heel / platform height, shaft height, material, sole, fastening, sizing / fit advice, what is included, care, how it looks / colour shade, which use it suits).
 NOT durable (return none): stock, sizes in stock, delivery / supplier dates, prices, discounts, reservations, pickup times, anything about this client or her order, one-off decisions, suggestions of other products.
@@ -46,6 +46,7 @@ Answer ONLY with JSON: {"facts":[{"handle":"<handle>","fact":"<one short English
 export async function learnProductFact(question: string, answer: string, sessionId: string) {
   try {
     const handles = new Set<string>();
+    for (const m of question.matchAll(/\/products\/([a-z0-9]+(?:-[a-z0-9]+)+)/g)) handles.add(m[1]); // growth 29.11: product links first
     for (const m of question.matchAll(/(?:products\/)?([a-z0-9]+(?:-[a-z0-9]+){1,})/g)) handles.add(m[1]);
     const recent = await prisma.message.findMany({ where: { sessionId, role: "assistant" }, orderBy: { createdAt: "desc" }, take: 6, select: { meta: true } });
     const titles: Record<string, string> = {};
@@ -61,7 +62,7 @@ export async function learnProductFact(question: string, answer: string, session
     if (!cand.length) return;
     const res = await callClaude({
       system: RULES,
-      messages: [{ role: "user", content: `Candidates:\n${cand.map((h) => `${h}: ${titles[h] || "?"}`).join("\n")}\n\nQuestion: ${question.slice(0, 800)}\nAnswer: ${answer.slice(0, 800)}` }],
+      messages: [{ role: "user", content: `Candidates:\n${cand.map((h) => `${h}: ${titles[h] || "?"}`).join("\n")}\n\nQuestion: ${question.slice(0, 2000)}\nAnswer: ${answer.slice(0, 1500)}` }],
       model: "claude-sonnet-5-5",
       maxTokens: 300,
       temperature: 0,

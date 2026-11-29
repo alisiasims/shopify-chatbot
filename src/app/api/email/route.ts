@@ -177,6 +177,15 @@ async function teamReplied(threadId: string, messageId: string, text: string) {
   });
   const { closeWaiting } = await import("@/lib/shop/teamOps");
   const closed = await closeWaiting(s.id, "Gmail");
+  // growth 29.11 (#1921, 28.11): the team answered in Gmail «Black Shoe Stockings Latex have pole grip and built-in knee pads» after Deisi
+  // could not confirm it - such product facts were learnt only from ask_team answers. Now a team Gmail reply teaches them too (best effort).
+  try {
+    const lastClient = await prisma.message.findFirst({ where: { sessionId: s.id, role: "user" }, orderBy: { createdAt: "desc" }, select: { content: true } });
+    if (lastClient?.content) {
+      const { learnProductFact } = await import("@/lib/shop/productFacts");
+      learnProductFact(`The client's e-mail: ${lastClient.content.slice(0, 2500)}`, cleanBody(text), s.id).catch(() => {});
+    }
+  } catch {}
   return { ok: true, closed };
 }
 
