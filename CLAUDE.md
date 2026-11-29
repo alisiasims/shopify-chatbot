@@ -449,3 +449,5 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 29.11 PM (window 28.11 11:00Z - 29.11 09:30Z): shop team chat - #1940 invoice request got TWO cards a minute apart (01:04 + 01:05 Tallinn, the 2nd «🔴 СРОЧНО · клиент
   пишет повторно, ждёт уже 0 ч»). handoff_to_human: an open request whose card is < 60 min old is now EDITED in place (no new message, not urgent by itself);
   older than 60 min = urgent repeat as before. Before 2 cards -> after 1. No admin reports in «Бот»; calls 0; Railway: no errors.
+- 29.11 growth: product facts (pfact:<handle>) are now also learnt from the team's Gmail replies (email route teamReplied -> learnProductFact with the
+  client's last e-mail; #1921 «Black Shoe Stockings Latex: pole grip + knee pads»). Durable facts only, never stock / dates / prices.
