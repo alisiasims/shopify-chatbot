@@ -446,3 +446,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   (Setting draft_drop:<draftId>) -> the script deletes them, op "drafts_dropped". Team tools gmail_drafts / delete_draft («удали черновик для X»).
   27.11 ~13:00Z DONE: Apps Script «Deisi Gmail bridge (shop)» (script.google.com/u/3, Chrome) updated to the repo version (sha1 78d5cc4c…), saved, run OK;
   log «[drafts] gmail reply drafts N, Deisi's K, to delete D» (hourly / when deleting). After every bridge change paste the file there again.
+- 29.11 PM (window 28.11 11:00Z - 29.11 09:30Z): shop team chat - #1940 invoice request got TWO cards a minute apart (01:04 + 01:05 Tallinn, the 2nd «🔴 СРОЧНО · клиент
+  пишет повторно, ждёт уже 0 ч»). handoff_to_human: an open request whose card is < 60 min old is now EDITED in place (no new message, not urgent by itself);
+  older than 60 min = urgent repeat as before. Before 2 cards -> after 1. No admin reports in «Бот»; calls 0; Railway: no errors.

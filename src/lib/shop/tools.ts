@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { appUrl, notifyTeam, notifyTeamId } from "@/lib/notify";
+import { appUrl, notifyTeam, notifyTeamId, telegramTarget, tg } from "@/lib/notify";
 import type { ToolDef } from "@/lib/llm";
 import { brief, findVariant, getCatalog, getExtras, getProduct, getStock, searchProducts } from "./catalog";
 import { SHOP_URL, type Channel } from "./knowledge";
@@ -540,7 +540,10 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       // PM 11.11: ONE open request per conversation (Negin had 3 cards, Viktoria and Tiia 2 each). A new message of a client
       // who is already waiting updates the same request; a repeated request is urgent by itself.
       const openBefore = await prisma.handoff.findFirst({ where: { sessionId: ctx.sessionId, status: "open" }, orderBy: { createdAt: "asc" } });
-      const urgent = Boolean(input.urgent) || Boolean(openBefore) || /^🔴/.test(openBefore?.summary ?? "");
+      // PM 29.11 (#1940, 01:04 + 01:05 Tallinn): the client added details a minute later -> a second full card «🔴 СРОЧНО · клиент пишет
+      // повторно, ждёт уже 0 ч». An open request whose card is < 60 min old is EDITED in place (same card, no new message, not urgent by itself).
+      const freshCard = Boolean(openBefore?.tgMessageId) && Date.now() - (openBefore?.createdAt.getTime() ?? 0) < 60 * 60_000;
+      const urgent = Boolean(input.urgent) || (Boolean(openBefore) && !freshCard) || /^🔴/.test(openBefore?.summary ?? "");
       const summary = `${urgent ? "🔴 " : ""}${str(input.summary).replace(/^🔴\s*/, "")}`.slice(0, 1500);
       const handoff = openBefore
         ? await prisma.handoff.update({ where: { id: openBefore.id }, data: { reason: str(input.reason) || openBefore.reason, summary, contact: contact ?? openBefore.contact } })
@@ -551,11 +554,17 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       const head = urgent
         ? `🔴 СРОЧНО · Магазин DEESSE · ${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${REASON_RU[str(input.reason)] ?? str(input.reason)}${openBefore ? ` · клиент пишет повторно, ждёт уже ${waited} ч` : ""}\nАрина, Юлия — посмотрите, пожалуйста, в первую очередь.`
         : `🛍 Магазин DEESSE · ${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${REASON_RU[str(input.reason)] ?? str(input.reason)}`;
-      const sentId = await notifyTeamId(
-        `${head}\n${summary.replace(/^🔴\s*/, "")}\n👤 ${contact || [session.customerName, session.customerEmail].filter(Boolean).join(", ") || "контакта пока нет"}${link}`,
-        undefined,
-        [[{ text: "✅ Ответили / готово", callback_data: `hd:${handoff.id}` }]],
-      );
+      const cardText = `${head}\n${summary.replace(/^🔴\s*/, "")}\n👤 ${contact || [session.customerName, session.customerEmail].filter(Boolean).join(", ") || "контакта пока нет"}${link}`;
+      const keyboard = [[{ text: "✅ Ответили / готово", callback_data: `hd:${handoff.id}` }]];
+      let edited = false;
+      if (freshCard && openBefore?.tgMessageId) {
+        const target = await telegramTarget().catch(() => null);
+        if (target) {
+          const r = await tg("editMessageText", { chat_id: target.chatId, message_id: openBefore.tgMessageId, text: cardText.slice(0, 3900), disable_web_page_preview: true, reply_markup: { inline_keyboard: keyboard } }).catch(() => null);
+          edited = Boolean(r?.ok) || /not modified/i.test(String(r?.description ?? ""));
+        }
+      }
+      const sentId = edited ? null : await notifyTeamId(cardText, undefined, keyboard);
       if (sentId) await prisma.handoff.update({ where: { id: handoff.id }, data: { notified: true, tgMessageId: sentId } });
       const hasContact = Boolean(email || session.customerEmail);
       return JSON.stringify({
