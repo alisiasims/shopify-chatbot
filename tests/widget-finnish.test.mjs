@@ -288,3 +288,13 @@ test('e-mail language comes from the new text, not from a quoted Russian header 
   assert.equal(messageLanguage('Здравствуйте!\nСколько стоит доставка?\n\nOn Mon, 23 Nov 2026 at 10:00, DEESSE <info@deesse.ee> wrote:\n> Hello'), 'Russian');
   assert.equal(messageLanguage('Tere! Kas kingad on olemas?'), 'Estonian');
 });
+
+test('PM 30.11: a bare model code keeps the previous language; plain Estonian without diacritics is Estonian', () => {
+  const { messageLanguage } = agent();
+  assert.equal(messageLanguage('Adore-1040GR'), null);
+  assert.equal(messageLanguage('FLAMINGO-1020 38'), null);
+  assert.equal(messageLanguage('kuhu saadan selle?'), 'Estonian');
+  assert.equal(messageLanguage('mis on teie helistamise ajad?'), 'Estonian');
+  assert.equal(messageLanguage('Leather QUEEN Heels'), null);
+  assert.equal(messageLanguage('I see, thank you'), 'English');
+});

@@ -456,3 +456,8 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 29.11 PM (~19:45Z): the 21:00 story frame failed «[smm] publish Media ID is not available» (container not ready; the owner got the JPEG to post by hand) ->
   publishStory waits up to 60 s for FINISHED and retries media_publish 4x (10 s) on «not available / not ready». Shop team chat 17:45-19:45Z: 1 Deisi message
   (🌙 Итоги дня) - no noise, no admin reports. Calls: none since 13:42Z.
+- 30.11 PM (window 29.11 21:40Z - 30.11 07:45Z): web chat cmx2xbne - an Estonian client sent only «Adore-1040GR» and Deisi answered in ENGLISH (messageLanguage
+  fell back to English for a bare code; «kuhu saadan selle?» was English too). Now a bare code / size (1-2 tokens with a digit) and text with no English word
+  -> null (keeps the previous language); more Estonian words without diacritics (kuhu, saadan, selle, teie, saab, võimalik, millal …). Test in widget-finnish.
+  Phone: ElevenLabs credits USED UP (275 531 / 275 538, Creator, reset ~17.12) -> 07:08Z shop call failed «agent not available» (error 3000); the missed-call
+  card reached the team. Owner alerted (usage-based billing or a higher plan). Team chat: missed-call card, ADORE-1040GR ask_team, night e-mail card - no noise.

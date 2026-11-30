@@ -26,11 +26,14 @@ export function messageLanguage(text: string, preferredLang?: string | null): st
   if (/[а-яё]/i.test(t)) return "Russian";
   if (/[āēīūčņļķģ]/i.test(t)) return "Latvian";
   if (/[ąęėįų]/i.test(t)) return "Lithuanian";
-  if (/[õ]/i.test(t) || /\b(tere|palun|aitäh|soovin|tahan|kingad|suurus|kas|mis|kuidas|hind|tellida|osta|pakiautomaat|jah|minu|teil|mul|tänan)\b/i.test(t)) return "Estonian";
+  if (/[õ]/i.test(t) || /\b(tere|palun|aitäh|soovin|tahan|kingad|suurus|kas|mis|kuidas|hind|tellida|osta|pakiautomaat|jah|minu|teil|mul|tänan|kuhu|saadan|selle|teie|saab|võimalik|helistamise|ajad|millal|kus|kas|olen|oleks|soovi\w*)\b/i.test(t)) return "Estonian";
   // Unicode word boundaries also match Finnish words ending in ä/ö. Include all widget chips.
   if (/(?:^|[^\p{L}])(kiitos|moi|haluaisin|haluan|tarvitsen|voinko|voitteko|kengät|koko|kokoani|koon|onko|paljonko|hinta|auta|apua|toimitus|nouto|palautukset|vaihdot|saatavilla|kyllä)(?=$|[^\p{L}])/iu.test(t)) return "Finnish";
   // A model code has no language: retain the last meaningful message's language.
   if (preferredLang === "fi" && /^[A-Z0-9][A-Z0-9 ._/-]*$/.test(t.trim()) && /\d/.test(t)) return null;
+  // PM 30.11: an Estonian client sent only «Adore-1040GR» and got the answer in English. A bare model code / size
+  // (1-2 tokens, has a digit, no sentence) carries no language on any channel -> keep the previous message's language.
+  if (/\d/.test(t) && /^[\p{L}\d][\p{L}\d ._/#-]*$/u.test(t.trim()) && t.trim().split(/\s+/).length <= 2) return null;
   // On a Finnish page, neutral product names and unrecognised Finnish words must not
   // become Estonian just because they contain ä/ö. A clear language switch still wins.
   if (preferredLang === "fi" && !/\b(hello|hi|thanks|thank you|please|help|what|which|where|when|how|can|could|would|is|are|do|does|want|need|delivery|returns|size|shoes)\b/i.test(t)) return "Finnish";
@@ -38,6 +41,8 @@ export function messageLanguage(text: string, preferredLang?: string | null): st
   // elsewhere it is Estonian unless the message has clear English words.
   if (/(?:^|[^\p{L}])hei(?=$|[^\p{L}])/iu.test(t) && !/\b(hello|hi|thanks|thank you|please|help|what|which|where|when|how|can|could|would|is|are|do|does|want|need|delivery|returns|size|shoes)\b/i.test(t)) return "Estonian";
   if (/[äöü]/i.test(t)) return "Estonian";
+  // PM 30.11: no recognisable word at all (a product name, a code) -> no language, keep the previous one.
+  if (!/\b(hello|hi|hey|thanks|thank|please|help|what|which|where|when|how|can|could|would|is|are|do|does|want|need|i|my|you|the|a|an|to|for|of|and|in|on|it|with|yes|no|ok|okay|size|shoes|order|price|delivery)\b/i.test(t)) return null;
   return "English";
 }
 
