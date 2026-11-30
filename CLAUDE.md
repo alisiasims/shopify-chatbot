@@ -461,3 +461,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   -> null (keeps the previous language); more Estonian words without diacritics (kuhu, saadan, selle, teie, saab, võimalik, millal …). Test in widget-finnish.
   Phone: ElevenLabs credits USED UP (275 531 / 275 538, Creator, reset ~17.12) -> 07:08Z shop call failed «agent not available» (error 3000); the missed-call
   card reached the team. Owner alerted (usage-based billing or a higher plan). Team chat: missed-call card, ADORE-1040GR ask_team, night e-mail card - no noise.
+- 30.11 ElevenLabs CREDITS (Creator, annual, 275 538 credits / month, reset on the 17th): 17-30.11 used up -> both phone lines «agent not available».
+  Split: calls ~22k (~600 credits per call minute), agent tests ~40k, the rest ~213k = Flows (founder video test 23.11, art portraits 27.11, Black Week voiceover).
+  Owner topped up $20 (+110k, Billing > Add credits; $1.82 per 10k; Auto Top Up OFF on purpose). RULES: tests = only the changed scenarios, repeat_count 1;
+  video / images not in this workspace without checking the cost; check account_get_usage weekly and warn the owner below 20 %.
