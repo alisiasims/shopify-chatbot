@@ -465,3 +465,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   Split: calls ~22k (~600 credits per call minute), agent tests ~40k, the rest ~213k = Flows (founder video test 23.11, art portraits 27.11, Black Week voiceover).
   Owner topped up $20 (+110k, Billing > Add credits; $1.82 per 10k; Auto Top Up OFF on purpose). RULES: tests = only the changed scenarios, repeat_count 1;
   video / images not in this workspace without checking the cost; check account_get_usage weekly and warn the owner below 20 %.
+- 30.11 PM (~19:45Z, window 17:45-19:45Z): Yuliia 21:21 Tallinn (team chat, to Arina): the shop accepts DEESSE STUDIO gift cards with a 10 € commission, always told to the
+  client. knowledge.ts said «studio gift cards are not for the shop» -> GIFT CARDS line + gift_card_help not-found note + shop phone prompt (agtvrsn_0901m8q…): not at the
+  online checkout, 10 € commission, then ask_team / handoff. Team chat: 3 Deisi messages (collab card, 🌙 Итоги дня, story) - no noise. Calls 0. Railway: no errors.

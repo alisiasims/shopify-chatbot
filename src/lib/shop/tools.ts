@@ -583,7 +583,7 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
           { q: last4 },
         );
         const cards = r.giftCards.nodes.filter((c) => c.lastCharacters.toLowerCase() === last4);
-        if (!cards.length) return JSON.stringify({ found: false, note: "No DEESSE shop gift card ends with these characters. Ask her to check the last 4 characters in the e-mail (or whether it is a DEESSE Studio card - those are not for the shop); if she is sure, use ask_team." });
+        if (!cards.length) return JSON.stringify({ found: false, note: "No DEESSE shop gift card ends with these characters. Ask her to check the last 4 characters in the e-mail (or whether it is a DEESSE Studio card - not usable at the online checkout; the team accepts it with a 10 € commission, tell her and ask_team); if she is sure, use ask_team." });
         if (cards.length > 1) return JSON.stringify({ found: true, ambiguous: true, note: "Several cards end like this: ask_team so a colleague checks it." });
         const c = cards[0];
         // PM 30.11: «isRedeemable» does not exist on GiftCard (every call failed) -> redeemable = enabled and not expired
