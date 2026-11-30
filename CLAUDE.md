@@ -468,3 +468,8 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 30.11 PM (~19:45Z, window 17:45-19:45Z): Yuliia 21:21 Tallinn (team chat, to Arina): the shop accepts DEESSE STUDIO gift cards with a 10 € commission, always told to the
   client. knowledge.ts said «studio gift cards are not for the shop» -> GIFT CARDS line + gift_card_help not-found note + shop phone prompt (agtvrsn_0901m8q…): not at the
   online checkout, 10 € commission, then ask_team / handoff. Team chat: 3 Deisi messages (collab card, 🌙 Итоги дня, story) - no noise. Calls 0. Railway: no errors.
+- 01.12 BLACK WEEK END (scheduled task): live theme is now «DEESSE live 01.12 (after Black Week)» 212834025817 (copy of 211823755609 without slide_blackweek,
+  countdown 926f1fd5 and with the normal announcement bar + RU/ET/FI translations), published in the Shopify admin (theme_publish refuses themeDuplicate
+  copies). 211823755609 kept as a draft. Discount «Black Week 3+1» expired, collection black-week-3-plus-1 unpublished. knowledge.ts / agent.ts cleaned
+  (accbe9b); shop phone agent prompt agtvrsn_7301m8q88… (Black Week lines removed). Sales 17-30.11: 6 480 € / 56 orders (3-16.11: 6 726 € / 68);
+  Meta campaign «Black Week 17–30.11 · 3+1» PAUSED, spend 222.66 €, 2 purchases / 446 € by Meta.
