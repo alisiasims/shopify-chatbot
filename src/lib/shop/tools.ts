@@ -578,14 +578,16 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       const last4 = str(input.last4).replace(/[^0-9a-z]/gi, "").slice(-4).toLowerCase();
       if (last4.length < 4) return JSON.stringify({ error: "Ask the client for the last 4 characters of the code." });
       try {
-        const r = await admin<{ giftCards: { nodes: { id: string; lastCharacters: string; enabled: boolean; isRedeemable: boolean; expiresOn: string | null; balance: { amount: string }; initialValue: { amount: string } }[] } }>(
-          `query($q: String!) { giftCards(first: 10, query: $q) { nodes { id lastCharacters enabled isRedeemable expiresOn balance { amount } initialValue { amount } } } }`,
+        const r = await admin<{ giftCards: { nodes: { id: string; lastCharacters: string; enabled: boolean; expiresOn: string | null; balance: { amount: string }; initialValue: { amount: string } }[] } }>(
+          `query($q: String!) { giftCards(first: 10, query: $q) { nodes { id lastCharacters enabled expiresOn balance { amount } initialValue { amount } } } }`,
           { q: last4 },
         );
         const cards = r.giftCards.nodes.filter((c) => c.lastCharacters.toLowerCase() === last4);
         if (!cards.length) return JSON.stringify({ found: false, note: "No DEESSE shop gift card ends with these characters. Ask her to check the last 4 characters in the e-mail (or whether it is a DEESSE Studio card - those are not for the shop); if she is sure, use ask_team." });
         if (cards.length > 1) return JSON.stringify({ found: true, ambiguous: true, note: "Several cards end like this: ask_team so a colleague checks it." });
         const c = cards[0];
+        // PM 30.11: «isRedeemable» does not exist on GiftCard (every call failed) -> redeemable = enabled and not expired
+        const redeemable = c.enabled && !(c.expiresOn && c.expiresOn < new Date().toISOString().slice(0, 10));
         if (str(input.action) === "resend") {
           const m = await admin<{ giftCardSendNotificationToCustomer: { userErrors: { message: string }[] } }>(
             `mutation($id: ID!) { giftCardSendNotificationToCustomer(id: $id) { userErrors { message } } }`,
@@ -596,10 +598,10 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
         }
         return JSON.stringify({
           found: true,
-          active: c.enabled && c.isRedeemable,
+          active: redeemable,
           has_money: Number(c.balance.amount) > 0,
           expires_on: c.expiresOn,
-          note: c.enabled && c.isRedeemable && Number(c.balance.amount) > 0
+          note: redeemable && Number(c.balance.amount) > 0
             ? "The card is valid. The refusal is almost always a typo: offer to resend the gift card e-mail (action resend) so she can copy the code exactly. Do not tell the balance in chat unless she asks; never ask for the full code."
             : c.enabled && Number(c.balance.amount) <= 0 && !(c.expiresOn && c.expiresOn < new Date().toISOString().slice(0, 10))
               ? // growth 20.11 (a client waited 20 h for the team to say «used in order #1907»): an empty card = already spent, tell her yourself
