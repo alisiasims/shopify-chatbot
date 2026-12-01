@@ -480,3 +480,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   handoff said «the price is the same as the Latte pair» (both 42 € on the site TODAY, but she PAID 35 € for the Latte line). order_status items now show
   «paid <amount>» per line; knowledge «CHANGING AN ITEM IN AN EXISTING ORDER»: compare with the paid line price, say the exact difference. (Phone prompt not
   changed - no order swaps by phone.) The draft is a Gmail draft (team checks it); the urgent card is in the team chat. Team chat: 2 Deisi messages, needed.
+- 01.12 PM review (owner «проверь Дейси магазина так же»): 10 shop chats of 3 days read. Code guard for placeholders: emailBody -> noPlaceholders() turns a
+  line with [MAKSELINK] / [LINK] / [ARVE] / <link> / XXX into «we'll send the payment link / invoice in a separate e-mail» (RU/ET/EN) - draft cmx30v92 (30.11)
+  had «Makselink: [MAKSELINK]» despite knowledge 12c. Other chats OK (Nikoleta price fixed by the 11:45Z check).

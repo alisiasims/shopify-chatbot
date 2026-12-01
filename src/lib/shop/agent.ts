@@ -370,7 +370,20 @@ export function emailBody(text: string): string {
     const i = greet(paras[0]) ? -1 : paras.findIndex((x, k) => k > 0 && k <= 2 && greet(x));
     if (i > 0 && paras.slice(0, i).join("\n\n").length <= 500) t = paras.slice(i).join("\n\n").trim();
   }
-  return t.replace(/^\s*(subject|тема|teema|aihe)\s*:[^\n]*\n+/i, "").trim();
+  t = t.replace(/^\s*(subject|тема|teema|aihe)\s*:[^\n]*\n+/i, "").trim();
+  return noPlaceholders(t);
+}
+
+/** PM 01.12 (e-mail cmx30v92, 30.11: a draft said «Makselink: [MAKSELINK]»; the prompt rule 12c alone did not stop it): a line with a
+ *  placeholder ([MAKSELINK], [LINK], [ARVE], <link>, XXX …) becomes «we'll send the payment link / invoice separately» in the letter's language. */
+export function noPlaceholders(text: string): string {
+  const PH = /\[[A-ZÕÄÖÜŠŽА-ЯЁ][A-ZÕÄÖÜŠŽА-ЯЁ _-]{2,}\]|\[(?:[Ll]ink|[Mm]akselink|[Pp]ayment link|[Сс]сылка[^\]]*)\]|<\s*(?:link|url|ссылка)\s*>|\bXXX+\b/;
+  if (!PH.test(text)) return text;
+  const ru = /[а-яё]/i.test(text), et = !ru && /\b(tere|aitäh|teie|palun|saadame|tellimus|kokku)\b/i.test(text);
+  const line = (l: string) => /arve|invoice|счёт|счет/i.test(l)
+    ? (ru ? "Счёт пришлём отдельным письмом." : et ? "Arve saadame eraldi kirjaga." : "We'll send the invoice in a separate e-mail.")
+    : (ru ? "Ссылку на оплату пришлём отдельным письмом." : et ? "Makselingi saadame eraldi kirjaga." : "We'll send the payment link in a separate e-mail.");
+  return text.split("\n").map((l) => (PH.test(l) ? line(l) : l)).join("\n");
 }
 
 /** Growth 21.11: product links Deisi sends carry utm_source=deisi, so Shopify's customerJourneySummary shows orders she brought
