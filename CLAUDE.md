@@ -492,3 +492,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   treeningu aega muuta): «Tervist» came as Cyrillic «Торвист» = Estonian; half-heard request -> «broneerida või aega muuta?»; one pre-tool line (it said two);
   move with no bookings found -> «teise nime või numbri all?» + call-back; after find_classes two concrete options, nearest first; no «Selge, aitäh» after a tool.
   Tests test_2101m8rw07… (answer «Tervist! Kuidas saan aidata?» - the judge marked it failed by mistake), test_5101m8rw08… passed.
+- 01.12 SMM: the owner REPLIED to the 02.12 story card with her bag photo + «Замени фото пакета на это» -> it was saved as a plain StoryAsset (caption = her
+  instruction), the frame stayed. Now a photo sent as a reply to a story card -> swapFramePhoto: the frame becomes layout photo with her photo (texts kept,
+  approved stays approved), old card «🔁 Фото заменено», new card sent. One-off fix:smm_bag_swap_2026-12-01 (teamOps) applies it to that 02.12 frame.

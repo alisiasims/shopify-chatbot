@@ -470,7 +470,15 @@ export async function smmPrivateMessage(m: TgPhotoMsg) {
     const jpg = await sharp(Buffer.from(await res.arrayBuffer())).rotate().resize({ width: 1600, height: 2400, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 88 }).toBuffer();
     const g = m.media_group_id ? groups.get(m.media_group_id) : undefined;
     const caption = (m.caption || g?.caption || "").trim().slice(0, 300);
-    const a = await prisma.storyAsset.create({ data: { caption, data: new Uint8Array(jpg) } });
+    // owner 01.12: a photo sent as a REPLY to a story card («Замени фото пакета на это») replaces the photo in exactly that frame
+    const card = !m.media_group_id && m.reply_to_message?.message_id
+      ? await prisma.storyPost.findFirst({ where: { tgMessageId: m.reply_to_message.message_id }, orderBy: { createdAt: "desc" } })
+      : null;
+    const a = await prisma.storyAsset.create({ data: { caption: card ? "" : caption, data: new Uint8Array(jpg) } });
+    if (card) {
+      await swapFramePhoto(card.id, a.id, caption, reply);
+      return true;
+    }
     if (m.media_group_id) {
       const entry = g ?? { caption, ids: [], at: Date.now() };
       entry.ids.push(a.id);
@@ -518,6 +526,26 @@ export async function smmPrivateMessage(m: TgPhotoMsg) {
   return true;
 }
 
+/** Put the owner's photo into an existing story frame (layout photo, texts kept) and send the new card. */
+export async function swapFramePhoto(cardId: string, assetId: string, note: string, reply: (t: string) => Promise<unknown>) {
+  const card = await prisma.storyPost.findUnique({ where: { id: cardId } });
+  if (!card) return;
+  if (card.status === "published") { await reply("Эта сторис уже опубликована, её не изменить. Фото сохранила для следующих сторис."); return; }
+  const d = card.data as unknown as StoryData;
+  const old = card.status;
+  await prisma.storyPost.update({ where: { id: card.id }, data: { status: "rejected", decidedBy: `owner: фото заменено${note ? ` (${note.slice(0, 120)})` : ""}` } });
+  if (card.tgMessageId) {
+    const owner = await approverChat();
+    if (owner) await tg("editMessageReplyMarkup", { chat_id: owner, message_id: card.tgMessageId, reply_markup: { inline_keyboard: [[{ text: "🔁 Фото заменено", callback_data: "sm:x:0" }]] } }).catch(() => null);
+  }
+  const data: StoryData = { ...d, layout: "photo", assetId };
+  const r = await prisma.storyPost.create({ data: { day: card.day, slot: card.slot, status: old === "approved" ? "approved" : "pending", decidedBy: old === "approved" ? card.decidedBy : null, data: data as unknown as object } });
+  const asset = await prisma.storyAsset.findUnique({ where: { id: assetId }, select: { caption: true } });
+  await prisma.storyAsset.update({ where: { id: assetId }, data: { usedAt: new Date(), ...(asset?.caption ? {} : { caption: d.headline || "фото владелицы" }) } }).catch(() => null);
+  await reply("✅ Заменила фото в этом кадре, новый вариант ниже.");
+  await sendCard(r.id);
+}
+
 async function addRule(text: string) {
   const list = ((await setting("smm_rules")) || "").split("\n").filter(Boolean);
   list.push(`- ${text.replace(/\s+/g, " ").slice(0, 300)}`);
@@ -555,4 +583,18 @@ async function smmFeedback(text: string, reply: (t: string) => Promise<unknown>)
   } else if (j.redo && !waiting.length) {
     await reply("Ближайших сторис в работе нет — учту в следующем плане.");
   }
+}
+
+/** one-off (owner 01.12 18:06): her bag photo «Замени фото пакета на это» replied to the 02.12 card but was saved as a plain asset. */
+export async function fixBagSwap0112() {
+  const a = await prisma.storyAsset.findFirst({ where: { caption: { startsWith: "Замени фото" } }, orderBy: { createdAt: "desc" } });
+  if (!a) return console.log("[smm] bag swap: no asset");
+  const cards = await prisma.storyPost.findMany({ where: { day: "2026-12-02", status: { in: ["pending", "approved"] } } });
+  const card = cards.find((c) => (c.data as unknown as StoryData).layout === "photo") ?? cards.find((c) => /пакет|bag|kott|pakend/i.test(JSON.stringify(c.data)));
+  if (!card) return console.log(`[smm] bag swap: no 02.12 frame (${cards.length} frames)`);
+  await prisma.storyAsset.update({ where: { id: a.id }, data: { caption: "" } });
+  const owner = await approverChat();
+  const reply = (text: string) => (owner ? tg("sendMessage", { chat_id: owner, text }) : Promise.resolve(null));
+  await swapFramePhoto(card.id, a.id, "Замени фото пакета на это", reply);
+  console.log(`[smm] bag swap: frame ${card.slot} -> asset ${a.id}`);
 }
