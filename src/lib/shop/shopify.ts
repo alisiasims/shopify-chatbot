@@ -207,7 +207,7 @@ type OrderNode = {
   cancelledAt: string | null;
   shippingLine: { title: string } | null;
   fulfillments: { status: string; createdAt: string; trackingInfo: { number: string | null; url: string | null; company: string | null }[] }[];
-  lineItems: { nodes: { title: string; quantity: number; customAttributes?: { key: string; value: string | null }[]; sellingPlan?: { name: string } | null }[] };
+  lineItems: { nodes: { title: string; quantity: number; customAttributes?: { key: string; value: string | null }[]; sellingPlan?: { name: string } | null; discountedTotalSet?: MoneyBag }[] };
   totalPriceSet?: MoneyBag;
   totalRefundedSet?: MoneyBag;
   refunds?: { createdAt: string; totalRefundedSet: MoneyBag }[];
@@ -221,7 +221,7 @@ const ORDER_FIELDS = `name email createdAt displayFinancialStatus displayFulfill
   totalRefundedSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } }
   refunds(first: 10) { createdAt totalRefundedSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } } }
   fulfillments(first: 5) { status createdAt trackingInfo(first: 3) { number url company } }
-  lineItems(first: 15) { nodes { title quantity customAttributes { key value } sellingPlan { name } } }`;
+  lineItems(first: 15) { nodes { title quantity customAttributes { key value } sellingPlan { name } discountedTotalSet { shopMoney { amount currencyCode } presentmentMoney { amount currencyCode } } } }`;
 
 /** growth 23.11: a line bought «on order» (STOQ «Purchase type: Preorder» / our draft-order mark «Delivery: Preorder · 7–21 days») */
 function isPreorderLine(l: OrderNode["lineItems"]["nodes"][number]) {
@@ -292,7 +292,8 @@ function view(o: OrderNode) {
     cancelled: Boolean(o.cancelledAt),
     delivery: o.shippingLine?.title ?? null,
     shipments: o.fulfillments.map((f) => ({ status: f.status, date: f.createdAt.slice(0, 10), tracking: f.trackingInfo })),
-    items: o.lineItems.nodes.map((l) => `${l.quantity} × ${l.title}${isPreorderLine(l) ? " (on order from the supplier)" : ""}`),
+    // PM 01.12 (#1867: «the black pair costs the same as the Latte» - Latte is 42 € today but she PAID 35 €): the price PAID per line
+    items: o.lineItems.nodes.map((l) => `${l.quantity} × ${l.title}${l.discountedTotalSet ? ` — paid ${l.discountedTotalSet.shopMoney.amount} ${l.discountedTotalSet.shopMoney.currencyCode}` : ""}${isPreorderLine(l) ? " (on order from the supplier)" : ""}`),
     ...(pre ? { preorder: pre } : {}),
     ...(m ? { money: m } : {}),
   };
