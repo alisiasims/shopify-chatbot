@@ -488,3 +488,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   По-эстонски или по-русски?»; one word asking for a language switches at once (language_detection description + prompt, version agtvrsn_5801…).
   Known caller (voice/init): Cyrillic name -> «Здравствуйте, <имя>! Дэсс студио, ИИ-ассистент Дейси.», else «Tere, <name>! Здравствуйте! …».
   Pronunciation dictionary: «AI-assistent» -> «aa-ii assistent», «ИИ-ассистент» -> «и-и ассистент» (version Li64uUD4…, both agents). Shop line unchanged.
+- 01.12 owner's test call conv_7801m8rvn6… (studio) -> prompt agtvrsn_4601m8rvz… + language tool + ASR keywords (Tervist, Tere, Tere päevast, eesti keeles,
+  treeningu aega muuta): «Tervist» came as Cyrillic «Торвист» = Estonian; half-heard request -> «broneerida või aega muuta?»; one pre-tool line (it said two);
+  move with no bookings found -> «teise nime või numbri all?» + call-back; after find_classes two concrete options, nearest first; no «Selge, aitäh» after a tool.
+  Tests test_2101m8rw07… (answer «Tervist! Kuidas saan aidata?» - the judge marked it failed by mistake), test_5101m8rw08… passed.
