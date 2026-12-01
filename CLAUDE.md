@@ -475,4 +475,4 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   Meta campaign «Black Week 17–30.11 · 3+1» PAUSED, spend 222.66 €, 2 purchases / 446 € by Meta.
 - 01.12 PM (~09:45Z, window 09:20-09:45Z): no new shop chats / calls / admin reports. Knowledge gap seen in e-mail cmx2hxo5 (29.11, rental for a photo shoot ->
   handoff «информации об аренде у меня нет»): knowledge.ts RENTAL line from the team's own 30.11 e-mail answer (full price, 50 % back after a clean return,
-  no lingerie / bodysuits) + the same line in the shop phone agent prompt.
+  no lingerie / bodysuits). Phone prompt NOT changed (MCP prompt edits are only drafts) - add RENTAL at the next phone prompt edit.
