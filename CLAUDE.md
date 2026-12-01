@@ -483,3 +483,8 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 01.12 PM review (owner «проверь Дейси магазина так же»): 10 shop chats of 3 days read. Code guard for placeholders: emailBody -> noPlaceholders() turns a
   line with [MAKSELINK] / [LINK] / [ARVE] / <link> / XXX into «we'll send the payment link / invoice in a separate e-mail» (RU/ET/EN) - draft cmx30v92 (30.11)
   had «Makselink: [MAKSELINK]» despite knowledge 12c. Other chats OK (Nikoleta price fixed by the 11:45Z check).
+- 01.12 STUDIO PHONE GREETING (owner: callers hung up 4-6 s into the Estonian-only greeting): first message «Tere! Здравствуйте! Desse stuudio,
+  AI-assistent Deisi.» (~3 s, then waits); her FIRST reply picks the language (even «Здравствуйте» -> Russian), unsure -> «Kas eesti või vene keeles?
+  По-эстонски или по-русски?»; one word asking for a language switches at once (language_detection description + prompt, version agtvrsn_5801…).
+  Known caller (voice/init): Cyrillic name -> «Здравствуйте, <имя>! Дэсс студио, ИИ-ассистент Дейси.», else «Tere, <name>! Здравствуйте! …».
+  Pronunciation dictionary: «AI-assistent» -> «aa-ii assistent», «ИИ-ассистент» -> «и-и ассистент» (version Li64uUD4…, both agents). Shop line unchanged.

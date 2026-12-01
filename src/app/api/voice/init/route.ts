@@ -29,7 +29,8 @@ const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T) =>
 const GREETING = {
   shop: (n: string) => `Tere, ${n}! Desse pood, virtuaalne assistent Deisi. Kuidas saan aidata? Räägin ka vene keeles.`,
   // owner 27.11: short greeting (callers talk over a long one and speech recognition mishears them)
-  studio: (n: string) => `Tere, ${n}! Desse Stuudio, virtuaalne assistent Deisi. Kuidas saan aidata? Räägin ka vene keeles.`,
+  // owner 01.12: callers hung up during the long Estonian greeting -> short and in both languages; a Cyrillic name -> Russian only
+  studio: (n: string) => /[\u0400-\u04FF]/.test(n) ? `Здравствуйте, ${n}! Дэсс студио, ИИ-ассистент Дейси.` : `Tere, ${n}! Здравствуйте! Desse stuudio, AI-assistent Deisi.`,
 };
 
 function reply(v: { known: string; first_name: string; info: string }, who: "shop" | "studio" = "shop") {
