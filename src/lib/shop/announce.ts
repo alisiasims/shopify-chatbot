@@ -8,6 +8,14 @@ import { teamAnswer } from "@/lib/shop/team";
 
 const ANNOUNCEMENTS: { id: string; text?: string; make?: () => Promise<string> }[] = [
   {
+    // PM 01.12: the 11:30Z urgent card / Gmail draft for #1867 said «цена та же» - wrong (paid 35 € for Latte, the black pair is 42 €)
+    id: "2026-12-01-order-1867-price",
+    text:
+      "Уточнение к карточке по заказу #1867 (наколенники PRO 5 Easy Touch, замена Latte на чёрные): цена НЕ та же. " +
+      "За Latte клиентка заплатила 35 €, чёрная пара со склада стоит 42 €, разница 7 €. " +
+      "В черновике в Gmail стоит «the price is the same» — поправьте перед отправкой (доплата 7 € или решите иначе).",
+  },
+  {
     // owner 16.11 19:22 «напиши админам магазина о новостях дейси про монтонио»
     id: "2026-11-16-montonio",
     text:
