@@ -668,7 +668,13 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
     case "skip_email": {
       const category = str(input.category);
       ctx.out.skip = { category, reason: str(input.reason) };
-      const topic = topicFor(category);
+      let topic = topicFor(category);
+      // PM 01.12 (e-mail cmwqsl78, return #1914): a Gmail emoji reaction («notification») inside a real client thread moved the WHOLE chat to
+      // spam - it then vanished from the inbox, PM lists and quiet_clients. A thread where Deisi already answered the client keeps its section.
+      if (topic === "spam" && ctx.sessionId !== "team") {
+        const answered = await prisma.message.count({ where: { sessionId: ctx.sessionId, role: "assistant", NOT: { content: { startsWith: "SKIP" } } } }).catch(() => 0);
+        if (answered > 0) topic = null;
+      }
       if (topic) await setTopic(ctx, topic, str(input.reason));
       // owner's team 11.11 (Юлия: «письма от поставщиков тоже нужно вносить в список задач»): a letter from our supplier / partner is a team task
       if (category === "partner") {

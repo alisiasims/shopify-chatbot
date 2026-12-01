@@ -352,6 +352,16 @@ export function startTeamTimer() {
       // owner 25.11 «серверная передача покупок с сайта - настрой»: paid web orders -> Meta Conversions API (off without META_CAPI_TOKEN)
       if (tallinn().minute % 10 < 5) await import("./capi").then((m) => m.sendServerPurchases()).catch((e) => console.error("[capi]", e));
       // owner 26.11 «добавь себестоимость в шопифай ко всем моделям»: Pleaser landed cost on 581 products, once
+      // PM 01.12: client threads moved to spam by a Gmail emoji reaction («notification» skip) go back to the normal inbox (once)
+      if (await once("fix:spam_client_threads_2026-12-01")) void (async () => {
+        const rows = await prisma.chatSession.findMany({ where: { topic: "spam", updatedAt: { gte: new Date(Date.now() - 30 * 864e5) } }, select: { id: true } });
+        let n = 0;
+        for (const r of rows) {
+          const answered = await prisma.message.count({ where: { sessionId: r.id, role: "assistant", NOT: { content: { startsWith: "SKIP" } } } });
+          if (answered > 0) { await prisma.chatSession.update({ where: { id: r.id }, data: { topic: null } }); n++; }
+        }
+        console.log(`[team] spam client threads restored ${n} of ${rows.length}`);
+      })().catch((e) => console.error("[team] spam fix", e));
       if (await once("fix:smm_bag_swap_2026-12-01")) void import("./smm").then((m) => m.fixBagSwap0112()).catch((e) => console.error("[smm] bag swap", e));
       if (await once("fix:cost_sync_2026-11-26")) void import("./costSync").then((m) => m.costSyncOnce()).catch((e) => console.error("[cost-sync]", e));
       // owner 24.11: one daily line-up of Deisi's phone calls and SMS conversations (shop -> team chat, studio -> studio admins), ~21:00 Tallinn

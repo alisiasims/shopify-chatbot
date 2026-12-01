@@ -495,3 +495,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 01.12 SMM: the owner REPLIED to the 02.12 story card with her bag photo + «Замени фото пакета на это» -> it was saved as a plain StoryAsset (caption = her
   instruction), the frame stayed. Now a photo sent as a reply to a story card -> swapFramePhoto: the frame becomes layout photo with her photo (texts kept,
   approved stays approved), old card «🔁 Фото заменено», new card sent. One-off fix:smm_bag_swap_2026-12-01 (teamOps) applies it to that 02.12 frame.
+- 01.12 PM (~17:15Z, window 13:45-17:10Z): e-mail cmwqsl78 (return #1914) sat in SPAM - a Gmail emoji reaction (skip_email «notification», 23.11) had set
+  topic spam on the whole client thread, so the chat vanished from the inbox «all», the PM day list and quiet_clients. skip_email now keeps the section of a
+  thread where Deisi already answered (non-SKIP assistant message); one-off fix:spam_client_threads_2026-12-01 puts such threads (30 days) back (log
+  «[team] spam client threads restored N of M»). Team chat 13:45-17:10Z: 4 Deisi messages, no noise; no admin reports. Calls 0. Railway: restart noise only.
