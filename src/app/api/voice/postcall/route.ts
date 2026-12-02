@@ -64,6 +64,12 @@ export async function POST(req: Request) {
   const title = String(d.analysis?.call_summary_title || "").slice(0, 90);
   const caller = String(md.phone_call?.external_number || md.sms?.sms_user_phone_number || dv.system__caller_id || "").replace(/[^\d+]/g, "").slice(0, 20);
   const ended = md.termination_reason ? String(md.termination_reason).slice(0, 120) : "";
+  // growth 02.12 (studio 01.12: 4 of 5 calls hung up during Deisi's greeting, 0-11 s; the card read like a normal answered call
+  // «Deisi introduced herself» - nobody called back): a short phone call where the caller said nothing = a lost caller -> «перезвоните»
+  const sumAll = String(d.analysis?.transcript_summary || "");
+  const callerSpoke = /\b(user|caller|client|customer|she|he)\b[^.]{0,80}\b(ask|want|request|said|inquir|need|tri|call(ed)? (to|about)|book|change)/i.test(sumAll);
+  const hungUpEarly = !isSms && (Number(md.call_duration_secs) || 0) <= 20 && !callerSpoke;
+  const hangNote = "Клиент ничего не сказал — положил трубку во время приветствия Дейси. Перезвоните, пожалуйста.";
   if (d.agent_id === WEB_AGENT) {
     // a visitor who opened the voice chat and said nothing (0-2 s) -> only a line in the daily summary, no card
     // the webhook excludes the transcript (17.11), so «she spoke» = a real summary or a call of 5+ s
@@ -90,9 +96,9 @@ export async function POST(req: Request) {
     const text = await callText({
       conversationId: d.conversation_id, caller, ended,
       startedAt: md.start_time_unix_secs ? new Date(md.start_time_unix_secs * 1000) : undefined,
-      durationSec: isSms ? undefined : md.call_duration_secs, language: md.main_language, summary: d.analysis?.transcript_summary || "",
-    }, isSms ? "💬 SMS на номер Дейси (студия)" : "📞 Звонок в студию (ответила Дейси)");
-    await notePhoneDay("studio", isSms ? "sms" : "call", title);
+      durationSec: isSms ? undefined : md.call_duration_secs, language: md.main_language, summary: hungUpEarly ? hangNote : d.analysis?.transcript_summary || "",
+    }, isSms ? "💬 SMS на номер Дейси (студия)" : hungUpEarly ? "📞 Звонок в студию — положили трубку, перезвоните" : "📞 Звонок в студию (ответила Дейси)");
+    await notePhoneDay("studio", isSms ? "sms" : "call", hungUpEarly ? "положили трубку на приветствии" : title);
     const r = await fetch("https://www.deessestudio.ee/_functions/phonestudio", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-voice-secret": process.env.STUDIO_PHONE_SECRET || "" },
@@ -101,7 +107,7 @@ export async function POST(req: Request) {
     if (!r?.ok) { await releaseCall(d.conversation_id); console.error("[call-report] studio forward failed", r?.status); return Response.json({ error: "studio" }, { status: 502 }); }
     return Response.json({ ok: true, studio: true });
   }
-  await notePhoneDay("shop", isSms ? "sms" : "call", title);
+  await notePhoneDay("shop", isSms ? "sms" : "call", hungUpEarly ? "положили трубку на приветствии" : title);
   if (isSms) {
     if (await claimCall(d.conversation_id)) {
       const ok = await notifyTeam(await callText({ conversationId: d.conversation_id, caller, ended,
@@ -117,7 +123,7 @@ export async function POST(req: Request) {
     startedAt: md.start_time_unix_secs ? new Date(md.start_time_unix_secs * 1000) : undefined,
     durationSec: md.call_duration_secs,
     language: md.main_language,
-    summary: d.analysis?.transcript_summary || "",
+    summary: hungUpEarly ? hangNote : d.analysis?.transcript_summary || "",
     actions: await callActions(d.conversation_id),
     ended,
   }).catch((e) => console.error("[call-report]", e));
