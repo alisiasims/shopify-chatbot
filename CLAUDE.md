@@ -499,3 +499,5 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   topic spam on the whole client thread, so the chat vanished from the inbox «all», the PM day list and quiet_clients. skip_email now keeps the section of a
   thread where Deisi already answered (non-SKIP assistant message); one-off fix:spam_client_threads_2026-12-01 puts such threads (30 days) back (log
   «[team] spam client threads restored N of M») - 17:18Z: 14 of 50 restored (Railway SUCCESS 5f17011). Team chat 13:45-17:10Z: 4 Deisi messages, no noise; no admin reports. Calls 0. Railway: restart noise only.
+- 02.12 PM (~11:50Z, window 09:45-11:45Z): team card «📄 Счёт НЕ переслан бухгалтеру» for OUR OWN invoice sent from arved@deesse.ee (its «doubt» was Deisi's «ничего
+  подозрительного нет»). invoice(): letters from invoice_to / our domains -> skip (log «[email] invoice from our own address»), negations ignored (fc631f8).
