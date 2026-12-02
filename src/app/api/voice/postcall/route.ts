@@ -69,6 +69,10 @@ export async function POST(req: Request) {
   const sumAll = String(d.analysis?.transcript_summary || "");
   const callerSpoke = /\b(user|caller|client|customer|she|he)\b[^.]{0,80}\b(ask|want|request|said|inquir|need|tri|call(ed)? (to|about)|book|change)/i.test(sumAll);
   const hungUpEarly = !isSms && (Number(md.call_duration_secs) || 0) <= 20 && !callerSpoke;
+  // PM 02.12 (shop SMS conv_7701m8vk): a courier's automatic «pickup request created» SMS came to Deisi's number -> a team card nobody needs.
+  // An automated / system SMS (by the summary; the webhook has no transcript) -> only the daily-summary line, no card.
+  const autoSms = isSms && /\b(automat\w*|system (message|notification)|not a (customer|client)|no customer (query|request)|verification code|one-time code|courier (service )?notification|delivery notification|marketing|advert)/i.test(sumAll)
+    && !/\b(customer|client|user) (ask|want|request|inquir|need)/i.test(sumAll);
   const hangNote = "Клиент ничего не сказал — положил трубку во время приветствия Дейси. Перезвоните, пожалуйста.";
   if (d.agent_id === WEB_AGENT) {
     // a visitor who opened the voice chat and said nothing (0-2 s) -> only a line in the daily summary, no card
@@ -92,6 +96,7 @@ export async function POST(req: Request) {
     return Response.json({ ok: true, web: true });
   }
   if (d.agent_id === STUDIO_AGENT) {
+    if (autoSms) { await notePhoneDay("studio", "sms", `авто-SMS: ${title}`); return Response.json({ ok: true, sms: "automated" }); }
     if (!(await claimCall(d.conversation_id))) return Response.json({ ok: true, dup: true });
     const text = await callText({
       conversationId: d.conversation_id, caller, ended,
@@ -107,7 +112,8 @@ export async function POST(req: Request) {
     if (!r?.ok) { await releaseCall(d.conversation_id); console.error("[call-report] studio forward failed", r?.status); return Response.json({ error: "studio" }, { status: 502 }); }
     return Response.json({ ok: true, studio: true });
   }
-  await notePhoneDay("shop", isSms ? "sms" : "call", hungUpEarly ? "положили трубку на приветствии" : title);
+  await notePhoneDay("shop", isSms ? "sms" : "call", hungUpEarly ? "положили трубку на приветствии" : autoSms ? `авто-SMS: ${title}` : title);
+  if (autoSms) return Response.json({ ok: true, sms: "automated" });
   if (isSms) {
     if (await claimCall(d.conversation_id)) {
       const ok = await notifyTeam(await callText({ conversationId: d.conversation_id, caller, ended,
