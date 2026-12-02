@@ -134,10 +134,19 @@ const INVOICE_RE = /\b(arve|invoice|счёт|счет|lasku|faktura|rechnung|arv
  */
 async function invoice(b: { authOk?: boolean; knownSender?: boolean; fromName?: string }, fromEmail: string, subject: string, reason: string) {
   const to = (await prisma.setting.findUnique({ where: { key: "invoice_to" } }).catch(() => null))?.value?.trim() || "arved@deesse.ee";
+  // PM 02.12: our own invoice sent from the accountant's address (arved@deesse.ee, «Re: Palun teha arve») got a «НЕ переслан» card
+  // telling the team to forward it to that same address -> a letter from invoice_to / our own domains is not an incoming bill: no forward, no card
+  const own = fromEmail.toLowerCase();
+  if (own === to.toLowerCase() || /@(deesse\.ee|deessestudio\.ee)$/.test(own)) {
+    console.log("[email] invoice from our own address - skipped", JSON.stringify({ from: own.split("@")[1] }));
+    return { action: "skip", category: "invoice_own" };
+  }
   const doubts: string[] = [];
   if (!b.authOk) doubts.push("Gmail не подтвердил отправителя");
   if (!b.knownSender) doubts.push("новый отправитель: раньше писем от него не было");
-  if (/suspicious|подозр|phish|фишинг|другой IBAN|new bank|changed bank|сменил/i.test(reason)) doubts.push(reason);
+  // «ничего подозрительного нет» / «nothing suspicious» is not a doubt (PM 02.12: the negation matched «подозр»)
+  const reasonPlain = reason.replace(/(ничего|нет никаких|не выглядит)\s+подозр\S*(\s+нет)?|nothing\s+(looks\s+)?suspicious|not\s+suspicious|no\s+signs?\s+of\s+phishing/gi, "");
+  if (/suspicious|подозр|phish|фишинг|другой IBAN|new bank|changed bank|сменил/i.test(reasonPlain)) doubts.push(reason);
   if (!doubts.length) {
     console.log("[email] invoice forwarded", JSON.stringify({ from: fromEmail.split("@")[1], to }));
     return { action: "forward", to, category: "invoice" };
