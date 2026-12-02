@@ -501,3 +501,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   «[team] spam client threads restored N of M») - 17:18Z: 14 of 50 restored (Railway SUCCESS 5f17011). Team chat 13:45-17:10Z: 4 Deisi messages, no noise; no admin reports. Calls 0. Railway: restart noise only.
 - 02.12 PM (~11:50Z, window 09:45-11:45Z): team card «📄 Счёт НЕ переслан бухгалтеру» for OUR OWN invoice sent from arved@deesse.ee (its «doubt» was Deisi's «ничего
   подозрительного нет»). invoice(): letters from invoice_to / our domains -> skip (log «[email] invoice from our own address»), negations ignored (fc631f8).
+- 02.12 PM (~13:50Z, window 11:45-13:45Z): e-mail #1867 (cmwcabuc) - Deisi's draft said the parcel «left us today» (fulfillment created 02.12) while it was only
+  packed with a label (Yuliia corrected it in Gmail 9 min later). order_status note: a shipment dated TODAY = «packed and being sent today», never «has left us»;
+  a change request -> the team checks whether the parcel can still be changed. Team chat 11:45-13:45Z: 4 Deisi messages (#1867 urgent, 15:00 shift list, #1945,
+  #1825) - needed, no noise; no admin reports to Deisi. Calls 0. Railway: restart noise only.
