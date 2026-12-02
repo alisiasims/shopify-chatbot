@@ -508,3 +508,4 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 02.12 PM (~15:50Z, window 13:45-15:45Z): a courier's automatic «pickup request created» SMS to +37258989535 gave a team card «💬 SMS на номер Дейси» nobody needs ->
   postcall: automated / system SMS (by the summary) -> only the 21:00 phone-summary line «авто-SMS: …», no card (420ae50; studio SMS the same). Team chat: 2 Deisi
   messages (⏰ Natacha, the SMS card) -> 1 after the fix. No admin reports to Deisi; no client chats in the window; calls 0; Railway: restart noise only.
+- 02.12 PM (~17:50Z, window 15:45-17:45Z): team answer about open tasks read «учитывайте задержку в сроках предзаказов (21 ч)» (task age) -> shiftList task line «· открыта 21 ч назад» (06432a8). Pleaser NSF card + task OK; weekly feedback sent; no noise; calls 0.
