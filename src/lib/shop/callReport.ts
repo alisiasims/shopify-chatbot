@@ -117,7 +117,54 @@ type TwCall = { sid: string; from: string; to: string; status: string; direction
 const SHOP_NO = "+37258989535";
 const STUDIO_NO = "+37258989356";
 
+/**
+ * PM 03.12 (shop 16:50 conv_1101m8y6: a caller hung up on the greeting, called back 2 min later and talked - the team still got
+ * «положил трубку… Перезвоните»): a hang-up card waits 5 min (Setting hangup_pending:<conversation id>) and is dropped when the
+ * same number has a real conversation in the meantime (dropHangups from the post-call webhook).
+ */
+type Hangup = { line: "shop" | "studio"; caller: string; at: string; text: string };
+export async function queueHangup(conversationId: string, h: Hangup) {
+  const key = `hangup_pending:${conversationId.slice(0, 80)}`;
+  await prisma.setting.upsert({ where: { key }, update: {}, create: { key, value: JSON.stringify(h) } }).catch(() => {});
+}
+export async function dropHangups(caller: string) {
+  if (!caller) return;
+  const rows = await prisma.setting.findMany({ where: { key: { startsWith: "hangup_pending:" } } }).catch(() => []);
+  for (const r of rows) {
+    let h: Hangup | null = null;
+    try { h = JSON.parse(r.value); } catch { h = null; }
+    if (h && h.caller === caller) {
+      await prisma.setting.delete({ where: { key: r.key } }).catch(() => {});
+      console.log(`[call-report] hang-up card dropped: ${r.key.slice(15, 30)} called back`);
+    }
+  }
+}
+export async function sendHangups() {
+  const rows = await prisma.setting.findMany({ where: { key: { startsWith: "hangup_pending:" } } }).catch(() => []);
+  for (const r of rows) {
+    let h: Hangup | null = null;
+    try { h = JSON.parse(r.value); } catch { h = null; }
+    if (!h) { await prisma.setting.delete({ where: { key: r.key } }).catch(() => {}); continue; }
+    if (Date.now() - new Date(h.at).getTime() < 5 * 60e3) continue;
+    const conv = r.key.slice("hangup_pending:".length);
+    await prisma.setting.delete({ where: { key: r.key } }).catch(() => {});
+    if (!(await claimCall(conv))) continue;
+    let ok = false;
+    if (h.line === "shop") ok = await notifyTeam(h.text, "Deisi (телефон)");
+    else {
+      const res = await fetch("https://www.deessestudio.ee/_functions/phonestudio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-voice-secret": process.env.STUDIO_PHONE_SECRET || "" },
+        body: JSON.stringify({ tool: "call_report", text: h.text }),
+      }).catch(() => null);
+      ok = !!res?.ok;
+    }
+    if (!ok) { await releaseCall(conv); await queueHangup(conv, h); }
+  }
+}
+
 export async function missedCalls() {
+  await sendHangups().catch((e) => console.error("[call-report] hangups", e));
   const sid = process.env.TWILIO_ACCOUNT_SID || "";
   const token = process.env.TWILIO_AUTH_TOKEN || "";
   if (!sid || !token || !postCallWebhookOn()) return;

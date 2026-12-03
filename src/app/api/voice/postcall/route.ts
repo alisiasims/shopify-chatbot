@@ -6,7 +6,7 @@
  * Only calls of the shop agent are reported; other agents / events are ignored.
  */
 import { createHmac, timingSafeEqual } from "crypto";
-import { callActions, callText, claimCall, markCallSidDone, notePhoneDay, releaseCall, reportCall } from "@/lib/shop/callReport";
+import { callActions, callText, claimCall, dropHangups, markCallSidDone, notePhoneDay, queueHangup, releaseCall, reportCall } from "@/lib/shop/callReport";
 import { notifyTeam } from "@/lib/notify";
 
 export const runtime = "nodejs";
@@ -96,6 +96,19 @@ export async function POST(req: Request) {
     }).catch(() => null);
     if (!r?.ok) { await releaseCall(d.conversation_id); return Response.json({ error: "studio" }, { status: 502 }); }
     return Response.json({ ok: true, web: true });
+  }
+  // PM 03.12: a hang-up card waits 5 min and is dropped when the same number gets through (callReport.queueHangup / dropHangups)
+  if (caller && !hungUpEarly && !isSms) await dropHangups(caller);
+  if (hungUpEarly && d.agent_id !== WEB_AGENT) {
+    const studio = d.agent_id === STUDIO_AGENT;
+    const text = await callText({
+      conversationId: d.conversation_id, caller, ended,
+      startedAt: md.start_time_unix_secs ? new Date(md.start_time_unix_secs * 1000) : undefined,
+      durationSec: md.call_duration_secs, language: md.main_language, summary: hangNote,
+    }, studio ? "📞 Звонок в студию — положили трубку, перезвоните" : "📞 Звонок в магазин");
+    await notePhoneDay(studio ? "studio" : "shop", "call", "положили трубку на приветствии");
+    await queueHangup(d.conversation_id, { line: studio ? "studio" : "shop", caller, at: new Date().toISOString(), text });
+    return Response.json({ ok: true, hangup: "queued" });
   }
   if (d.agent_id === STUDIO_AGENT) {
     if (autoSms) { await notePhoneDay("studio", "sms", `авто-SMS: ${title}`); return Response.json({ ok: true, sms: "automated" }); }
