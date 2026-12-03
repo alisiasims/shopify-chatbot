@@ -661,6 +661,22 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
     case "add_team_task": {
       const text = str(input.text).slice(0, 500);
       if (!text) return JSON.stringify({ error: "Empty task" });
+      // PM 03.12 (shop call conv_7701m8y9, order #1881): the phone agent called add_team_task 3x in one call (call back his number /
+      // after 11:00 / the number he dictated) -> 3 task messages + the handoff card + the call card. One call (= one phone session) keeps
+      // ONE task: later additions are appended to it and its Telegram message is edited, no new message.
+      if (ctx.channel === "phone" && ctx.sessionId !== "team") {
+        const open = await prisma.teamTask.findFirst({ where: { sessionId: ctx.sessionId, status: "open", createdAt: { gte: new Date(Date.now() - 60 * 60_000) } }, orderBy: { createdAt: "asc" } }).catch(() => null);
+        if (open) {
+          const add = text.split("\n").filter((l) => l.trim() && !open.text.includes(l.trim())).join("\n");
+          const merged = (add ? `${open.text}\n• ${add}` : open.text).slice(0, 1500);
+          await prisma.teamTask.update({ where: { id: open.id }, data: { text: merged } });
+          if (open.tgMessageId && add) {
+            const target = await telegramTarget().catch(() => null);
+            if (target) await tg("editMessageText", { chat_id: target.chatId, message_id: open.tgMessageId, text: `📝 Новая задача от Дейси: ${merged}\n(готово — кнопка ниже или 👍 на это сообщение)`.slice(0, 3900), disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "✅ Готово", callback_data: `td:${open.id}` }]] } }).catch(() => null);
+          }
+          return JSON.stringify({ ok: true, note: "Added to the task already made in this call (one task per call). Tell the client what happens next, without promising an exact time." });
+        }
+      }
       const task = await prisma.teamTask.create({ data: { text, sessionId: ctx.sessionId === "team" ? null : ctx.sessionId, by: "Дейси" } });
       const tgId = await notifyTeamId(`📝 Новая задача от Дейси: ${text}\n(готово — кнопка ниже или 👍 на это сообщение)`, undefined, [[{ text: "✅ Готово", callback_data: `td:${task.id}` }]]);
       if (tgId) await prisma.teamTask.update({ where: { id: task.id }, data: { tgMessageId: tgId } });

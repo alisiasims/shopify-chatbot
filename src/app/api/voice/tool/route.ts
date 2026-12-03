@@ -41,6 +41,8 @@ export async function POST(req: Request) {
     const from = line === "studio" ? "+37258989356" : "+37258989535";
     if (!caller) return Response.json({ result: JSON.stringify({ sent: false, note: `Her number is hidden - cannot text her. Dictate the SMS number instead (${line === "studio" ? "5898 9356" : "5898 9535"}), or take the name and e-mail by voice and spell the e-mail back.` }) });
     const r = await sendSms(caller, askDetailsSmsText(String(input.lang || "et"), line), from);
+    // PM 03.12: her reply SMS (name + e-mail) becomes its own ElevenLabs SMS conversation -> no extra «💬 SMS» card (postcall checks this key)
+    if (r.ok) await prisma.setting.upsert({ where: { key: `sms_asked:${caller}` }, update: { value: new Date().toISOString() }, create: { key: `sms_asked:${caller}`, value: new Date().toISOString() } }).catch(() => {});
     console.log(`[voice] ${conv} send_caller_sms ${line} -> ${r.ok ? "sent" : "failed " + r.error}`);
     return Response.json({ result: JSON.stringify(r.ok
       ? { sent: true, note: "The SMS is on its way. Tell her: an SMS just came from us - please reply to it with first name, last name and e-mail. Wait, then call read_caller_sms." }
@@ -52,7 +54,7 @@ export async function POST(req: Request) {
     if (!r.ok) return Response.json({ result: JSON.stringify({ found: false, note: `Cannot read SMS (${r.error}). Ask her to say it and spell the e-mail back letter by letter.` }) });
     console.log(`[voice] ${conv} read_caller_sms -> found=${r.found} email=${r.email ? "yes" : "no"}`);
     return Response.json({ result: JSON.stringify(r.found
-      ? { found: true, name: r.name, email: r.email, text: r.text, note: "Use exactly these. Say thank you and repeat only the first name; never spell the e-mail aloud." }
+      ? { found: true, name: r.name, email: r.email, text: r.text, note: "Use exactly these. Say thank you and repeat only the first name; never spell the e-mail aloud. If you asked for the name an ORDER is under, it may be someone else (PM 03.12: a man was called «Карина») - address the caller by it only if it is her own name." }
       : { found: false, note: "No SMS from her number yet. Wait a little and check once more; if still nothing, she may say it and you spell it back." }) });
   }
 
@@ -80,7 +82,10 @@ export async function POST(req: Request) {
     input[key] = `${String(input[key] || "")}\nТелефон клиента: ${caller}`;
   }
   noteCallTool(conv, tool).catch(() => {});
-  const result = await runTool(tool, input, ctx).catch((e) => JSON.stringify({ error: e instanceof Error ? e.message : String(e) }));
+  let result = await runTool(tool, input, ctx).catch((e) => JSON.stringify({ error: e instanceof Error ? e.message : String(e) }));
+  // PM 03.12: the agent told a caller «номера я не вижу» - the team always gets the caller's number with a handoff / task
+  if (caller && (tool === "handoff_to_human" || tool === "add_team_task"))
+    try { const j = JSON.parse(result); if (j && j.ok) { j.note = `${j.note || ""} The team already has the caller's number (${caller.slice(-4)} are its last digits) - never say you cannot see it; no e-mail is needed for a call-back.`.trim(); result = JSON.stringify(j); } } catch { /* keep */ }
   console.log(`[voice] ${conv} ${tool} -> ${result.slice(0, 160).replace(/\s+/g, " ")}`);
   return Response.json({ result });
 }

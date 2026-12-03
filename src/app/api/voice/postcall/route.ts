@@ -8,6 +8,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { callActions, callText, claimCall, dropHangups, markCallSidDone, notePhoneDay, queueHangup, releaseCall, reportCall } from "@/lib/shop/callReport";
 import { notifyTeam } from "@/lib/notify";
+import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -75,6 +76,10 @@ export async function POST(req: Request) {
       // PM 03.12 (conv_1401m8xb: courier SMS «Kuller saabub täna … pealevõtmiseks», summary «notified the agent about an incoming courier delivery for shipment …»)
       || isSms && /\b(notif\w*|inform\w*)\b[^.]{0,60}\b(courier|parcel|shipment|package)\b/i.test(sumAll) && /\b(shipment|parcel|tracking)\b[^.]{0,30}\b[A-Z]{2,5}\d{6,}\b|\b[A-Z]{2,5}\d{8,}\b/.test(sumAll))
     && !/\b(customer|client|user) (ask|want|request|inquir|need)/i.test(sumAll);
+  // PM 03.12 (shop conv_2601m8y9): the caller's reply to Deisi's own «send your name + e-mail» SMS during a call became a separate SMS
+  // conversation -> a «💬 SMS» card next to the call card. A reply within 60 min after send_caller_sms to that number = part of the call.
+  const askedAt = isSms && caller ? (await prisma.setting.findUnique({ where: { key: `sms_asked:${caller}` } }).catch(() => null))?.value : null;
+  const smsReply = !!askedAt && Date.now() - new Date(askedAt).getTime() < 60 * 60_000;
   const hangNote = "Клиент ничего не сказал — положил трубку во время приветствия Дейси. Перезвоните, пожалуйста.";
   if (d.agent_id === WEB_AGENT) {
     // a visitor who opened the voice chat and said nothing (0-2 s) -> only a line in the daily summary, no card
@@ -109,6 +114,10 @@ export async function POST(req: Request) {
     await notePhoneDay(studio ? "studio" : "shop", "call", "положили трубку на приветствии");
     await queueHangup(d.conversation_id, { line: studio ? "studio" : "shop", caller, at: new Date().toISOString(), text });
     return Response.json({ ok: true, hangup: "queued" });
+  }
+  if (smsReply) {
+    await notePhoneDay(d.agent_id === STUDIO_AGENT ? "studio" : "shop", "sms", `ответ на SMS Дейси во время звонка: ${title}`);
+    return Response.json({ ok: true, sms: "reply_in_call" });
   }
   if (d.agent_id === STUDIO_AGENT) {
     if (autoSms) { await notePhoneDay("studio", "sms", `авто-SMS: ${title}`); return Response.json({ ok: true, sms: "automated" }); }
