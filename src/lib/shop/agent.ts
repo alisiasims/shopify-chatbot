@@ -24,6 +24,12 @@ export function messageLanguage(text: string, preferredLang?: string | null): st
   if (!/\p{L}/u.test(t)) return null;
   if (/[іїєґ]/i.test(t)) return "Ukrainian";
   if (/[а-яё]/i.test(t)) return "Russian";
+  // PM 03.12 (#1959, cmx79eia): an ENGLISH e-mail from a Lithuanian company got a Lithuanian draft - its signature address
+  // «Savanorių pr.» has «ų». Letters of a name / address do not make the language: clearly English prose (6+ English
+  // function words, at most 2 words with Baltic / Estonian letters) is English.
+  const englishWords = (t.match(/\b(the|and|we|you|your|our|would|could|please|for|of|if|to|is|are|as|a|an|this|that|with|it|be|have|ask|thank|thanks|regards)\b/gi) || []).length;
+  const accentWords = (t.match(/\S*[āēīūčņļķģąęėįųõäöüšž]\S*/gi) || []).length;
+  if (englishWords >= 6 && accentWords <= 2) return "English";
   if (/[āēīūčņļķģ]/i.test(t)) return "Latvian";
   if (/[ąęėįų]/i.test(t)) return "Lithuanian";
   if (/[õ]/i.test(t) || /\b(tere|palun|aitäh|soovin|tahan|kingad|suurus|kas|mis|kuidas|hind|tellida|osta|pakiautomaat|jah|minu|teil|mul|tänan|kuhu|saadan|selle|teie|saab|võimalik|helistamise|ajad|millal|kus|kas|olen|oleks|soovi\w*)\b/i.test(t)) return "Estonian";

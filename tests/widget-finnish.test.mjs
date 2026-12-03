@@ -298,3 +298,12 @@ test('PM 30.11: a bare model code keeps the previous language; plain Estonian wi
   assert.equal(messageLanguage('Leather QUEEN Heels'), null);
   assert.equal(messageLanguage('I see, thank you'), 'English');
 });
+
+test('an English e-mail with a Lithuanian / Latvian address in it stays English (PM 03.12, #1959)', () => {
+  const { messageLanguage } = agent();
+  const mail = 'Subject: RE: DEESSE gift card\nFrom: <x@example.lt>\nGood day,\nWe purchased a gift voucher as a company, and we would like to ask if you could issue an official Gift Voucher Handover Certificate.\nWe need an official document confirming the purchase for our company accounting purposes.\nUAB Example\nSavanorių pr. 1, LT-44151 Kaunas';
+  assert.equal(messageLanguage(mail), 'English');
+  assert.equal(messageLanguage('Laba diena, ar galima užsakyti batus į Kauną?'), 'Lithuanian');
+  assert.equal(messageLanguage('Labdien, vai jums ir šīs kurpes 38. izmērā?'), 'Latvian');
+  assert.equal(messageLanguage('Tere, kas need kingad on suuruses 38 olemas? Aitäh!'), 'Estonian');
+});
