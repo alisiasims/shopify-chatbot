@@ -71,7 +71,9 @@ export async function POST(req: Request) {
   const hungUpEarly = !isSms && (Number(md.call_duration_secs) || 0) <= 20 && !callerSpoke;
   // PM 02.12 (shop SMS conv_7701m8vk): a courier's automatic «pickup request created» SMS came to Deisi's number -> a team card nobody needs.
   // An automated / system SMS (by the summary; the webhook has no transcript) -> only the daily-summary line, no card.
-  const autoSms = isSms && /\b(automat\w*|system (message|notification)|not a (customer|client)|no customer (query|request)|verification code|one-time code|courier (service )?notification|delivery notification|marketing|advert)/i.test(sumAll)
+  const autoSms = (isSms && /\b(automat\w*|system (message|notification)|not a (customer|client)|no customer (query|request)|verification code|one-time code|courier (service )?notification|delivery notification|marketing|advert)/i.test(sumAll)
+      // PM 03.12 (conv_1401m8xb: courier SMS «Kuller saabub täna … pealevõtmiseks», summary «notified the agent about an incoming courier delivery for shipment …»)
+      || isSms && /\b(notif\w*|inform\w*)\b[^.]{0,60}\b(courier|parcel|shipment|package)\b/i.test(sumAll) && /\b(shipment|parcel|tracking)\b[^.]{0,30}\b[A-Z]{2,5}\d{6,}\b|\b[A-Z]{2,5}\d{8,}\b/.test(sumAll))
     && !/\b(customer|client|user) (ask|want|request|inquir|need)/i.test(sumAll);
   const hangNote = "Клиент ничего не сказал — положил трубку во время приветствия Дейси. Перезвоните, пожалуйста.";
   if (d.agent_id === WEB_AGENT) {
