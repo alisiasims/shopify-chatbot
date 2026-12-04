@@ -54,6 +54,11 @@ const TEAM_TOOLS: ToolDef[] = [
     input_schema: { type: "object", properties: { days: { type: "integer", description: "look back this many days, default 14, max 30" } } },
   },
   {
+    name: "return_requests",
+    description: "Open Shopify return requests (owner 04.12): requests clients made in the shop that nobody approved or declined yet - order, return number, date, days waiting, items, reason, the client's note. Use when the team asks about returns / return requests.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
     name: "inbox_overview",
     description: "What is waiting in Deisi's inbox now: chats to check, chats that need a person, follow-up drafts the team should send.",
     input_schema: { type: "object", properties: {} },
@@ -255,6 +260,8 @@ async function teamTool(name: string, input: Record<string, unknown>, ctx: ToolC
     }
     case "quiet_clients":
       return JSON.stringify(await quietClients(Number(input.days) || 14));
+    case "return_requests":
+      return JSON.stringify(await import("./returns").then((m) => m.returnRequestsForTeam()));
     case "inbox_overview":
       return JSON.stringify(await overview());
     case "team_tasks": {

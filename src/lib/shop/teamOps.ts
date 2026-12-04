@@ -351,6 +351,8 @@ export function startTeamTimer() {
       await watchDraftPayments().catch((e) => console.error("[draft watch]", e));
       // owner 25.11 «серверная передача покупок с сайта - настрой»: paid web orders -> Meta Conversions API (off without META_CAPI_TOKEN)
       if (tallinn().minute % 10 < 5) await import("./capi").then((m) => m.sendServerPurchases()).catch((e) => console.error("[capi]", e));
+      // owner 04.12: new Shopify return requests -> team card + the team's clarifying letter to the client
+      if (tallinn().minute % 10 >= 5) await import("./returns").then((m) => m.sweepReturnRequests()).catch((e) => console.error("[returns]", e));
       // owner 26.11 «добавь себестоимость в шопифай ко всем моделям»: Pleaser landed cost on 581 products, once
       // PM 01.12: client threads moved to spam by a Gmail emoji reaction («notification» skip) go back to the normal inbox (once)
       if (await once("fix:spam_client_threads_2026-12-01")) void (async () => {

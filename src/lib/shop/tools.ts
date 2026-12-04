@@ -406,10 +406,19 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       const o = await orderByNumber(number, email);
       if (o) ctx.out.links = [...(ctx.out.links ?? []), ...trackingUrls([o])];
       const news = o ? await supplierNews(o.items).catch(() => []) : [];
+      // owner 04.12: the order's Shopify return requests (status, items, reason) so Deisi sees them
+      const rets = o ? await import("./returns").then((m) => m.returnsForOrder(o.order)).catch(() => null) : null;
       if (o)
         return JSON.stringify({
           found: true,
           order: o,
+          ...(rets && rets.length
+            ? {
+                returns: rets,
+                returns_note:
+                  "RETURNS (owner 04.12): status REQUESTED = she asked for a return in the shop, the team has not decided yet (we e-mailed her asking what did not fit - offer a better size / another model if it is size or fit); OPEN = approved, we are waiting for the parcel; CLOSED = done (the refund shows in money.refunds). Say the status in plain words; never approve, decline or promise a refund yourself - for a decision or a refund question hand over (handoff_to_human) with the return number and items.",
+              }
+            : {}),
           // PM 24.11 (#1921): Pleaser had answered «discontinued / no size 9» 1 h before, Deisi still promised «we'll e-mail when the supplier confirms»
           ...(news.length
             ? {
