@@ -65,6 +65,7 @@ export async function returnRequestsForTeam() {
       note: "Approve / decline in Shopify admin › Orders › the order › Returns. Never quote a client's e-mail or name in the team chat beyond what is needed.",
     };
   } catch (e) {
+    console.error("[returns] list", String(e).slice(0, 200));
     return { error: `Shopify returns are not readable: ${String(e).slice(0, 160)}` };
   }
 }
@@ -98,12 +99,14 @@ const TEST_MAIL = /@deesse\.ee$|@deessestudio\.ee$|alisia|test/i;
 
 /** Every 10 min: new requests -> team card + the clarifying letter (once per return). */
 export async function sweepReturnRequests() {
-  let since = (await prisma.setting.findUnique({ where: { key: "returns_since" } }))?.value;
+  // PM 04.12: the first run waits for the read_returns scope (an access error must not start the clock and skip the list)
+  let since = (await prisma.setting.findUnique({ where: { key: "returns_since2" } }))?.value;
   if (!since) {
     // first run: older requests are not mailed (the team may have answered them); they are listed once for the team
-    since = new Date().toISOString();
-    await prisma.setting.create({ data: { key: "returns_since", value: since } });
     const old = await returnRequestsForTeam();
+    if ("error" in old) { console.error("[returns] first run", old.error); return; }
+    since = new Date().toISOString();
+    await prisma.setting.create({ data: { key: "returns_since2", value: since } });
     const openOld = "open_requests" in old ? old.open_requests ?? [] : [];
     if (openOld.length)
       await notifyTeam(`↩️ Открытые запросы на возврат в Shopify (не одобрены и не отклонены):\n${openOld.map((x) => `• ${x.return} от ${x.requested} (${x.days_waiting} дн.): ${x.items.map((i) => `${i.item}${i.reason ? ` — ${i.reason}` : ""}`).join("; ")}`).join("\n")}\nРешение: Shopify › Заказы › заказ › Returns. Новые запросы Дейси теперь показывает здесь сразу и пишет клиентке письмо с уточнением причины.`);
