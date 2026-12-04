@@ -526,3 +526,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   standard letter (owner's RU template, same meaning ET / EN / FI, language = order customerLocale, signed «команда DEESSE / DEESSE OÜ») via the Gmail
   bridge outbox; once per return (Setting return_seen:<gid>). First run lists the old open requests once to the team, no mails. Needs scope read_returns
   (log «[returns] … access» if missing). Open on 04.12: #1937-R1 (03.12), #1493-R1, #1329-R1, #1300-R1 (Jul-Aug, never approved).
+- 04.12 PM (~13:55Z): report Yuliia 13:31 «Закрой 1, 2, 3, 4, 5, 6 / Напомни через неделю о 7м пункте» -> each team_tasks done renumbered the rest (task 6 stayed open,
+  Deisi said «закрыла 1–6») and no reminder ability. Numbers now fixed per answer (ctx.taskIds), action remind -> Setting task_remind:<id> -> «⏰ Напоминание» that day
+  10-20 Tallinn; once: old task 6 closed, QUEEN gift task reminder 11.12 (8ff6d42, e1483d2). Team chat 11:45-13:45Z otherwise needed (#1862 / #1940 cards, shift list).
