@@ -65,10 +65,10 @@ const TEAM_TOOLS: ToolDef[] = [
   },
   {
     name: "team_tasks",
-    description: "The team's task list (numbered like in the 15:00 shift list), and the shift list itself (who waits, orders to ship, follow-up drafts). action=list shows them; action=done closes task number n; action=add adds a task.",
+    description: "The team's task list (numbered like in the 15:00 shift list), and the shift list itself (who waits, orders to ship, follow-up drafts). action=list shows them; action=done closes task number n (numbers stay as in the list the team saw, also after closing others); action=add adds a task; action=remind sets a reminder for task number n on date (YYYY-MM-DD, Tallinn) - on that morning Deisi posts «⏰ Напоминание» with the task in the team chat.",
     input_schema: {
       type: "object",
-      properties: { action: { type: "string", enum: ["list", "done", "add"] }, n: { type: "integer" }, text: { type: "string" } },
+      properties: { action: { type: "string", enum: ["list", "done", "add", "remind"] }, n: { type: "integer" }, text: { type: "string" }, date: { type: "string", description: "YYYY-MM-DD for action=remind" } },
       required: ["action"],
     },
   },
@@ -273,9 +273,21 @@ async function teamTool(name: string, input: Record<string, unknown>, ctx: ToolC
         return JSON.stringify({ ok: true });
       }
       const open = await prisma.teamTask.findMany({ where: { status: "open" }, orderBy: { createdAt: "asc" } });
-      if (action === "done") {
-        const t = open[Number(input.n) - 1];
-        if (!t) return JSON.stringify({ error: "No task with this number", tasks: open.map((x, i) => `${i + 1}. ${x.text}`) });
+      // PM 04.12 (Юлия 13:31 «Закрой 1, 2, 3, 4, 5, 6»): each «done» renumbered the rest, so done 5 / 4 / 3 / 6 closed the wrong set and
+      // task 6 stayed open while Deisi said «закрыла 1–6». The numbers of the FIRST list of this answer are kept for the whole answer.
+      const c = ctx as ToolContext & { taskIds?: string[] };
+      if (!c.taskIds) c.taskIds = open.map((x) => x.id);
+      if (action === "done" || action === "remind") {
+        const id = c.taskIds[Number(input.n) - 1];
+        const t = id ? await prisma.teamTask.findUnique({ where: { id } }) : null;
+        if (!t) return JSON.stringify({ error: "No task with this number", tasks: open.map((x) => `${c.taskIds!.indexOf(x.id) + 1}. ${x.text}`) });
+        if (action === "remind") {
+          const d = s(input.date);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return JSON.stringify({ error: "date must be YYYY-MM-DD" });
+          await prisma.setting.upsert({ where: { key: `task_remind:${t.id}` }, create: { key: `task_remind:${t.id}`, value: d }, update: { value: d } });
+          return JSON.stringify({ ok: true, reminder: d, task: t.text, note: "On that day at ~10:00 Tallinn Deisi posts the reminder; the task stays in the list." });
+        }
+        if (t.status !== "open") return JSON.stringify({ ok: true, already_closed: t.text });
         await prisma.teamTask.update({ where: { id: t.id }, data: { status: "done", doneAt: new Date() } });
         return JSON.stringify({ ok: true, closed: t.text });
       }

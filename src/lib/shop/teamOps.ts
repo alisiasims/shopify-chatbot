@@ -268,6 +268,18 @@ export async function remindWaiting() {
   return due.length;
 }
 
+/** PM 04.12: team_tasks action=remind -> Setting task_remind:<taskId> = YYYY-MM-DD; on that day one «⏰ Напоминание» (closed tasks: dropped). */
+async function taskReminders(today: string) {
+  const rows = await prisma.setting.findMany({ where: { key: { startsWith: "task_remind:" } } });
+  for (const r of rows) {
+    if (r.value > today) continue;
+    const id = r.key.slice("task_remind:".length);
+    await prisma.setting.delete({ where: { key: r.key } }).catch(() => null);
+    const task = await prisma.teamTask.findUnique({ where: { id } });
+    if (task?.status === "open") await notifyTeam(`⏰ Напоминание (просили ${task.by ? task.by + ", " : ""}${task.createdAt.toLocaleDateString("ru-RU", { timeZone: "Europe/Tallinn", day: "2-digit", month: "2-digit" })}): ${task.text}`);
+  }
+}
+
 async function once(key: string) {
   try {
     await prisma.setting.create({ data: { key, value: new Date().toISOString() } });
@@ -347,6 +359,12 @@ export function startTeamTimer() {
       // «Слишком сложный вопрос…» -> close it and answer her in the «Бот» topic (once)
       if (await once("fix:close_giftcard_chat_2026-11-21")) await closeGiftCardChat2111().catch((e) => console.error("[team] giftcard chat", e));
       await remindWaiting();
+      if (await once("fix:remind_queen_task_2026-12-04")) {   // Юлия 04.12 13:31 «Напомни через неделю о 7м пункте» (Deisi could not then)
+        const q = await prisma.teamTask.findFirst({ where: { status: "open", text: { contains: "QUEEN", mode: "insensitive" } }, orderBy: { createdAt: "desc" } });
+        if (q) await prisma.setting.upsert({ where: { key: `task_remind:${q.id}` }, create: { key: `task_remind:${q.id}`, value: "2026-12-11" }, update: { value: "2026-12-11" } });
+        console.log("[team] queen reminder", Boolean(q));
+      }
+      if (t.hour >= 10 && t.hour < 20) await taskReminders(t.date).catch((e) => console.error("[team] task reminders", e));   // PM 04.12 (Юлия «напомни через неделю о 7м пункте»)
       await import("./callReport").then((m) => m.missedCalls()).catch((e) => console.error("[missed-call]", e));   // PM 21.11
       await watchDraftPayments().catch((e) => console.error("[draft watch]", e));
       // owner 25.11 «серверная передача покупок с сайта - настрой»: paid web orders -> Meta Conversions API (off without META_CAPI_TOKEN)
