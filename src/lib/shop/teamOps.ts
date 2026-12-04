@@ -362,6 +362,8 @@ export function startTeamTimer() {
       if (await once("fix:remind_queen_task_2026-12-04")) {   // Юлия 04.12 13:31 «Напомни через неделю о 7м пункте» (Deisi could not then)
         const q = await prisma.teamTask.findFirst({ where: { status: "open", text: { contains: "QUEEN", mode: "insensitive" } }, orderBy: { createdAt: "desc" } });
         if (q) await prisma.setting.upsert({ where: { key: `task_remind:${q.id}` }, create: { key: `task_remind:${q.id}`, value: "2026-12-11" }, update: { value: "2026-12-11" } });
+        // the same answer left her task 6 open (numbering bug): she asked to close 1-6 = every open task older than the QUEEN one
+        if (q) { const r = await prisma.teamTask.updateMany({ where: { status: "open", createdAt: { lt: q.createdAt } }, data: { status: "done", doneAt: new Date(), doneBy: "Юлия (закрой 1-6, 04.12)" } }); console.log("[team] closed left task", r.count); }
         console.log("[team] queen reminder", Boolean(q));
       }
       if (t.hour >= 10 && t.hour < 20) await taskReminders(t.date).catch((e) => console.error("[team] task reminders", e));   // PM 04.12 (Юлия «напомни через неделю о 7м пункте»)
