@@ -307,3 +307,13 @@ test('an English e-mail with a Lithuanian / Latvian address in it stays English 
   assert.equal(messageLanguage('Labdien, vai jums ir šīs kurpes 38. izmērā?'), 'Latvian');
   assert.equal(messageLanguage('Tere, kas need kingad on suuruses 38 olemas? Aitäh!'), 'Estonian');
 });
+
+test('PM 07.12: Bulgarian is not Russian, a bare «Да» keeps the language', () => {
+  const { messageLanguage } = agent();
+  assert.equal(messageLanguage('Наличен ли е моят размер?'), 'Bulgarian');
+  assert.equal(messageLanguage('Здравейте, искам да поръчам'), 'Bulgarian');
+  assert.equal(messageLanguage('Да'), null);
+  assert.equal(messageLanguage('Есть мой размер?'), 'Russian');
+  assert.equal(messageLanguage('Подъезд с другой стороны?'), 'Russian');
+  assert.equal(messageLanguage('Добрый день, хочу заказать'), 'Russian');
+});

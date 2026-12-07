@@ -23,6 +23,10 @@ export function messageLanguage(text: string, preferredLang?: string | null): st
   const t = newestPart(String(text || ""));
   if (!/\p{L}/u.test(t)) return null;
   if (/[іїєґ]/i.test(t)) return "Ukrainian";
+  // PM 07.12 (web cmxcsczad, a Bulgarian client «Наличен ли е моят размер?» -> «Да» got the answer in RUSSIAN): Bulgarian is Cyrillic too,
+  // and a bare «да / не / ок» belongs to every Cyrillic language -> keep the previous message's language.
+  if (/[ъ]/i.test(t.replace(/(?<=[а-яё])ъ(?=[еёюя])/gi, "")) || /(?:^|[^\p{L}])(здравейте|благодаря|моят|моя|какво|колко|искам|може ли|ли е|наличен|налична|няма|обувки|обувките|размерът|поръчка|поръчам|доставка до|добре)(?=$|[^\p{L}])/iu.test(t)) return "Bulgarian";
+  if (/^(да|не|нет|ок|окей|ok)[\s!.,)]*$/i.test(t.trim())) return null;
   if (/[а-яё]/i.test(t)) return "Russian";
   // PM 03.12 (#1959, cmx79eia): an ENGLISH e-mail from a Lithuanian company got a Lithuanian draft - its signature address
   // «Savanorių pr.» has «ų». Letters of a name / address do not make the language: clearly English prose (6+ English
