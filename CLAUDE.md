@@ -529,3 +529,5 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 04.12 PM (~13:55Z): report Yuliia 13:31 «Закрой 1, 2, 3, 4, 5, 6 / Напомни через неделю о 7м пункте» -> each team_tasks done renumbered the rest (task 6 stayed open,
   Deisi said «закрыла 1–6») and no reminder ability. Numbers now fixed per answer (ctx.taskIds), action remind -> Setting task_remind:<id> -> «⏰ Напоминание» that day
   10-20 Tallinn; once: QUEEN gift task reminder 11.12 set (log «queen reminder true»; no older task was still open - «closed left task 0») (8ff6d42, e1483d2). Team chat 11:45-13:45Z otherwise needed (#1862 / #1940 cards, shift list).
+- 07.12 PM (~15:20Z): web chat cmxcsczad - a Bulgarian client («Наличен ли е моят размер?») got the 2nd answer in Russian after «Да» -> messageLanguage knows
+  Bulgarian; a bare «да / не / ок» keeps the previous language (899a60d). Team chat 07.12: 6 Deisi messages, no admin reports; calls 0 today.
