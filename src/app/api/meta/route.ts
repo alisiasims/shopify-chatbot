@@ -7,6 +7,7 @@ import { SHOP_PERSONA_NAME } from "@/lib/default-prompts";
 import { saveExample } from "@/lib/shop/learning";
 import { metaAutoSend, sendMeta } from "@/lib/shop/meta";
 import { emojiOnly, handleStoryMention } from "@/lib/shop/stories";
+import { logReviewEvents } from "@/lib/shop/metaReview";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "bad json" }, { status: 400 });
   }
+  await logReviewEvents(body as Parameters<typeof logReviewEvents>[0]).catch((e) => console.error("[meta] review log", e));
   const channel = body.object === "instagram" ? "instagram" : "messenger";
   const events = (body.entry ?? []).flatMap((e) => e.messaging ?? []).filter((e) => e.message && !e.message.is_echo && e.sender?.id);
   // replies our team writes by hand in Instagram / Messenger (echoes not sent by this app): Deisi learns from them

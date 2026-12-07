@@ -80,6 +80,10 @@ export async function middleware(request: NextRequest) {
     const decoded = atob(value);
     const i = decoded.indexOf(":");
     if (decoded.slice(0, i) === user && decoded.slice(i + 1) === password) return NextResponse.next();
+    // PM 07.12: Meta App Review login - opens ONLY the review demo /inbox/meta and its API (META_REVIEW_PASSWORD, user "meta-review")
+    const review = process.env.META_REVIEW_PASSWORD || "";
+    const reviewPath = path === "/inbox/meta" || path === "/api/inbox/meta";
+    if (reviewPath && review.length >= 12 && decoded.slice(0, i) === "meta-review" && (await sameSecret(decoded.slice(i + 1), review))) return NextResponse.next();
   }
   return new NextResponse("Login required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="DEESSE inbox", charset="UTF-8"' } });
 }
