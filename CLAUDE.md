@@ -563,3 +563,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   10-20 Tallinn; once: QUEEN gift task reminder 11.12 set (log «queen reminder true»; no older task was still open - «closed left task 0») (8ff6d42, e1483d2). Team chat 11:45-13:45Z otherwise needed (#1862 / #1940 cards, shift list).
 - 07.12 PM (~15:20Z): web chat cmxcsczad - a Bulgarian client («Наличен ли е моят размер?») got the 2nd answer in Russian after «Да» -> messageLanguage knows
   Bulgarian; a bare «да / не / ок» keeps the previous language (899a60d). Team chat 07.12: 6 Deisi messages, no admin reports; calls 0 today.
+- 08.12 PM (~17:50Z, window 15:45-17:45Z): collab e-mail (Amici Dancers, s dr8z5e) gave the team chat TWO Deisi messages 0.3 s apart with the same content
+  (📝 add_team_task + 🤝 collaboration card from skip_email). setTopic: no 🤝 card when a team task was made for this chat in the last 10 min. Before 2 -> after 1.
+  Team chat otherwise: no admin reports to Deisi (Arina's shift report, DANCEART offer to the owner/team). Calls 0. Railway: no errors. Meta: 5 accounts ACTIVE.

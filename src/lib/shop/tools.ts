@@ -315,7 +315,12 @@ function topicFor(category: string): "spam" | "collab" | null {
 async function setTopic(ctx: ToolContext, topic: "spam" | "collab", summary: string) {
   if (ctx.sessionId === "team") return;
   const s = await prisma.chatSession.update({ where: { id: ctx.sessionId }, data: { topic }, select: { customerName: true, customerEmail: true, title: true } });
-  if (topic === "collab")
+  // PM 08.12 (Amici Dancers letter): add_team_task + skip_email(collaboration) in one turn gave TWO team messages 0.3 s apart with
+  // the same content (📝 task + 🤝 card). A task made for this chat in the last 10 min already tells the team -> no extra card.
+  const task = topic === "collab"
+    ? await prisma.teamTask.findFirst({ where: { sessionId: ctx.sessionId, createdAt: { gte: new Date(Date.now() - 10 * 60_000) } }, select: { id: true } }).catch(() => null)
+    : null;
+  if (topic === "collab" && !task)
     await notifyTeam(`🤝 Сотрудничество · ${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${s.customerName || s.customerEmail || s.title}\n${summary.slice(0, 600)}\nРаздел «Сотрудничество» в Shopify → Приложения → Deisi.`);
 }
 
