@@ -24,7 +24,7 @@ function Step({ n, title, caption, children }: { n: number; title: string; capti
         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#080808] text-sm font-semibold text-white">{n}</span>
         <h2 className="text-lg font-semibold">{title}</h2>
       </div>
-      <p className="mt-2 text-sm text-[#6f6a60]">{caption}</p>
+      <p className="mt-3 rounded-lg bg-[#fff7e6] px-3 py-2 text-base font-medium text-[#3b3426]">{caption}</p>
       <div className="mt-4">{children}</div>
     </section>
   );
