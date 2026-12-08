@@ -17,7 +17,7 @@ export async function GET() {
   ]);
   const app = ((subs.data.data as { id?: string; name?: string; subscribed_fields?: string[] }[] | undefined) ?? []).find((a) => a.id === appId);
   const sessions = await prisma.chatSession.findMany({
-    where: { channel: { in: ["instagram", "messenger"] } },
+    where: { channel: { in: ["instagram", "messenger"] }, updatedAt: { gte: new Date(Date.now() - 2 * 3600_000) } }, // only fresh (test) conversations - no real client chats on the review screen
     orderBy: { updatedAt: "desc" },
     take: 8,
     include: { messages: { orderBy: { createdAt: "desc" }, take: 6, select: { role: true, content: true, createdAt: true } } },

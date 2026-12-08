@@ -15,7 +15,7 @@ type Status = {
   conversations: { id: string; channel: string; name: string; updatedAt: string; messages: { role: string; text: string; at: string }[] }[];
 };
 
-const SCOPES = ["pages_show_list", "pages_manage_metadata", "pages_messaging", "pages_read_engagement", "instagram_basic", "instagram_manage_messages", "business_management"];
+const SCOPES = ["pages_show_list", "pages_manage_metadata", "pages_messaging", "pages_read_engagement", "instagram_basic", "instagram_manage_messages"];
 
 function Step({ n, title, caption, children }: { n: number; title: string; caption: string; children: React.ReactNode }) {
   return (
