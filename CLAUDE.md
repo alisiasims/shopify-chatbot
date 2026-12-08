@@ -37,6 +37,10 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   conversations of the last 2 h. 08.12 ~15:40 draft submission 1675590570704923: 6 permissions added (+pages_read_engagement), descriptions saved for all, pages_messaging
   test steps + Page selected (password placeholder PASTE_PASSWORD_HERE - the owner pastes META_REVIEW_PASSWORD). Owner: upload the videos, tick the
   agreements, certify public_profile. Then PM: Data handling + Reviewer instructions; Submit only after her «да».
+  08.12 ~15:50 VIDEO UPLOADS BY PM: raw .mov is 0.25-1.5 GB -> ffmpeg in device_bash (foreground, <180 s: fps 8-10, scale 1440-1600, crf 24-28, no audio)
+  -> 2.6 MB mp4 on the owner's Desktop -> device_stage_files -> claude-in-chrome file_upload with the STAGED path (/mnt/user-data/uploads/…, <10 MB)
+  on the dialog's hidden file input. Instagram video uploaded to 5 blocks (all but pages_messaging). The 15:06 MESSENGER recording is NOT usable:
+  the Claude app window covers the Messenger reply and private notifications are in frame - re-record with the Claude window off-screen.
   submission. One Messenger chat (06.12, cmxc701ci…3oqtvo) in 30 days is NOT proof that Meta lets client messages through - do not report it as such. Until approved, Meta delivers webhooks only for people with a role on the app, so real clients get no Deisi answer. Check developers.facebook.com/apps/1640472837550030/app-review/submissions.
 - Local build in the cloud sandbox: Prisma engine downloads are blocked, generate types with dummy engines
   (`PRISMA_SCHEMA_ENGINE_BINARY` / `PRISMA_QUERY_ENGINE_LIBRARY` + `prisma generate --no-engine`), then `npx next build`. Railway builds normally.
