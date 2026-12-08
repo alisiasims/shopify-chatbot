@@ -29,6 +29,10 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   07.12 CHECKED in the developer dashboard: submissions 06.11 AND 23.11 both REJECTED for pages_messaging, instagram_manage_messages, instagram_basic,
   pages_manage_metadata, pages_show_list (only public_profile approved; reason: screencast not end-to-end - show asset selection, a send from our app and
   the same message in the native Instagram / Messenger, the Page subscription + a sample webhook; say it is server-to-server with a Page token). No newer
+  08.12 RE-SUBMISSION PREP: demo page /inbox/meta (Basic user meta-review / Railway META_REVIEW_PASSWORD, only that page + /api/inbox/meta);
+  app settings (owner «да» 08.12): Facebook Login for Business > Login with JS SDK on, allowed domain = Railway app URL; configuration
+  «DEESSE Deisi messaging» id 2401228507363138 (user token, 6 perms) = Railway META_LOGIN_CONFIG_ID. Script + texts: doc claude.ai/artifact/S7ctshzAifiUxXHQoFShLS.
+  Next: owner records the screencast, PM fills the form, Submit only after her «да».
   submission. One Messenger chat (06.12, cmxc701ci…3oqtvo) in 30 days is NOT proof that Meta lets client messages through - do not report it as such. Until approved, Meta delivers webhooks only for people with a role on the app, so real clients get no Deisi answer. Check developers.facebook.com/apps/1640472837550030/app-review/submissions.
 - Local build in the cloud sandbox: Prisma engine downloads are blocked, generate types with dummy engines
   (`PRISMA_SCHEMA_ENGINE_BINARY` / `PRISMA_QUERY_ENGINE_LIBRARY` + `prisma generate --no-engine`), then `npx next build`. Railway builds normally.
