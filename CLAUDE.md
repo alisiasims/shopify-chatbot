@@ -54,7 +54,9 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   is wrong: 23.11 07:40 is the RESULT date of the 06.11 submission (the page labels it «Submitted on November 23»), so the first review took 17 days.
   Status is readable in BOTH browsers (built-in browser pane and Chrome have the owner's Facebook session): app-review/submissions, alerts/inbox,
   activity-log. App contact e-mail = info@deesse.ee; no App Review mail found in the owner's Outlook or the connected Gmail. Last manual check:
-  studio BotConfig key 'meta_review_check'. No scheduled check exists yet (creating one needs the owner's «да»).
+  studio BotConfig key 'meta_review_check'. Owner «да» 08.12 17:13: scheduled task «DEESSE: статус Meta App Review» (trig_013YCir3…, 11:17 + 20:17
+  Tallinn, needs the owner's Mac with the Claude desktop app open) reads the status in the built-in browser, writes to the owner only on a result /
+  a request from Meta / 3 days without a check, and turns itself off after the final result.
   submission. One Messenger chat (06.12, cmxc701ci…3oqtvo) in 30 days is NOT proof that Meta lets client messages through - do not report it as such. Until approved, Meta delivers webhooks only for people with a role on the app, so real clients get no Deisi answer. Check developers.facebook.com/apps/1640472837550030/app-review/submissions.
 - Local build in the cloud sandbox: Prisma engine downloads are blocked, generate types with dummy engines
   (`PRISMA_SCHEMA_ENGINE_BINARY` / `PRISMA_QUERY_ENGINE_LIBRARY` + `prisma generate --no-engine`), then `npx next build`. Railway builds normally.
