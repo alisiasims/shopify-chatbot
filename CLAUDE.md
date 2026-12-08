@@ -43,7 +43,10 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   the Claude app window covers the Messenger reply and private notifications are in frame - re-record with the Claude window off-screen.
   08.12 ~16:10 Messenger re-recorded (3rd take; the 2nd showed the owner's OWN tab - check the visible tab with a desktop screenshot before recording),
   idle part with the Claude window cut out (ffmpeg concat 0-30 s + 328.6-461 s), 2.8 MB, uploaded to pages_messaging. All 6 blocks have text + video.
-  Left for the owner: «I agree» boxes (4 blocks), the password instead of PASTE_PASSWORD_HERE, Renewal > public_profile; then PM: Data handling + Reviewer instructions.
+  08.12 ~16:20 draft 1675590570704923 COMPLETE (all 5 steps green): owner ticked the agreements + pasted the password (PM may not tick «I agree» -
+  blocked; prepare the dialog and let her click); Data handling = pre-filled answers kept (processors Telegram, Shopify, Anthropic, Railway; DEESSE OÜ, Estonia);
+  Reviewer instructions rewritten (demo URL, 6 steps, Facebook Login integrated = Yes, credentials field). NOT verified: a real login as meta-review.
+  Submit only after the owner's «да»; then watch app-review/submissions for the result.
   submission. One Messenger chat (06.12, cmxc701ci…3oqtvo) in 30 days is NOT proof that Meta lets client messages through - do not report it as such. Until approved, Meta delivers webhooks only for people with a role on the app, so real clients get no Deisi answer. Check developers.facebook.com/apps/1640472837550030/app-review/submissions.
 - Local build in the cloud sandbox: Prisma engine downloads are blocked, generate types with dummy engines
   (`PRISMA_SCHEMA_ENGINE_BINARY` / `PRISMA_QUERY_ENGINE_LIBRARY` + `prisma generate --no-engine`), then `npx next build`. Railway builds normally.
