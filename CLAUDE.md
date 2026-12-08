@@ -46,7 +46,10 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   08.12 ~16:20 draft 1675590570704923 COMPLETE (all 5 steps green): owner ticked the agreements + pasted the password (PM may not tick «I agree» -
   blocked; prepare the dialog and let her click); Data handling = pre-filled answers kept (processors Telegram, Shopify, Anthropic, Railway; DEESSE OÜ, Estonia);
   Reviewer instructions rewritten (demo URL, 6 steps, Facebook Login integrated = Yes, credentials field). NOT verified: a real login as meta-review.
-  Submit only after the owner's «да»; then watch app-review/submissions for the result.
+  08.12 16:25 SUBMITTED by the owner (her «да»; the final dialog has an «I acknowledge and agree» box = hers to tick). Status «Review in progress»
+  (Meta: most within 20 days). Do NOT change /inbox/meta, META_REVIEW_PASSWORD, the login configuration or the Tester role of deesse_studio_ while it is
+  in review - the reviewer uses them. Result: app-review/submissions (needs the owner's browser) or Meta's e-mail to the owner; after approval check that a
+  real client's DM reaches Deisi, then update the «DM us» CTA / follower-welcome notes below.
   submission. One Messenger chat (06.12, cmxc701ci…3oqtvo) in 30 days is NOT proof that Meta lets client messages through - do not report it as such. Until approved, Meta delivers webhooks only for people with a role on the app, so real clients get no Deisi answer. Check developers.facebook.com/apps/1640472837550030/app-review/submissions.
 - Local build in the cloud sandbox: Prisma engine downloads are blocked, generate types with dummy engines
   (`PRISMA_SCHEMA_ENGINE_BINARY` / `PRISMA_QUERY_ENGINE_LIBRARY` + `prisma generate --no-engine`), then `npx next build`. Railway builds normally.
