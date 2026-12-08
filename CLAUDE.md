@@ -34,7 +34,9 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   «DEESSE Deisi messaging» id 2401228507363138 (user token, 6 perms) = Railway META_LOGIN_CONFIG_ID. Script + texts: doc claude.ai/artifact/S7ctshzAifiUxXHQoFShLS.
   08.12 ~15:20 two screencasts recorded by the owner (Messenger: her personal FB -> Page; Instagram: deesse_studio_ -> @deesse_style).
   deesse_studio_ added as Instagram Tester (accepted) - without a role Meta did not deliver its DMs in dev mode. Demo shows only
-  conversations of the last 2 h. Next: PM fills the App Review form (videos uploaded by the owner), Submit only after her «да».
+  conversations of the last 2 h. 08.12 ~15:40 draft submission 1675590570704923: 6 permissions added (+pages_read_engagement), descriptions saved for all, pages_messaging
+  test steps + Page selected (password placeholder PASTE_PASSWORD_HERE - the owner pastes META_REVIEW_PASSWORD). Owner: upload the videos, tick the
+  agreements, certify public_profile. Then PM: Data handling + Reviewer instructions; Submit only after her «да».
   submission. One Messenger chat (06.12, cmxc701ci…3oqtvo) in 30 days is NOT proof that Meta lets client messages through - do not report it as such. Until approved, Meta delivers webhooks only for people with a role on the app, so real clients get no Deisi answer. Check developers.facebook.com/apps/1640472837550030/app-review/submissions.
 - Local build in the cloud sandbox: Prisma engine downloads are blocked, generate types with dummy engines
   (`PRISMA_SCHEMA_ENGINE_BINARY` / `PRISMA_QUERY_ENGINE_LIBRARY` + `prisma generate --no-engine`), then `npx next build`. Railway builds normally.
