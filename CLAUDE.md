@@ -566,3 +566,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 08.12 PM (~17:50Z, window 15:45-17:45Z): collab e-mail (Amici Dancers, s dr8z5e) gave the team chat TWO Deisi messages 0.3 s apart with the same content
   (📝 add_team_task + 🤝 collaboration card from skip_email). setTopic: no 🤝 card when a team task was made for this chat in the last 10 min. Before 2 -> after 1.
   Team chat otherwise: no admin reports to Deisi (Arina's shift report, DANCEART offer to the owner/team). Calls 0. Railway: no errors. Meta: 5 accounts ACTIVE.
+- 09.12 PM (~15:50Z, window 13:45-15:45Z): Deisi's team answer 16:50 Tallinn listed «Ждёт ответа: <client> (почта), #1953-R1» and the «⏰ Ждут ответа» reminder
+  named the same client 30 s later -> remindWaiting skips a client named in a Deisi team message of the last 15 min (d9990fc). Before 2 -> after 1. Team chat otherwise
+  needed (task list / closing on Yuliia's request, #1953 card); no admin reports about Deisi. E-mails #1953 / #1942 correct. Calls: 1 courier SMS (no card). Railway: no errors.
