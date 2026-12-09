@@ -260,7 +260,20 @@ export async function remindWaiting() {
     if (last && last.role === "assistant" && (meta.by === "team" || meta.engine === "team") && last.createdAt > h.createdAt) return false; // the team answered
     return !(h.remindedAt && now - h.remindedAt.getTime() < 3 * 3600_000);
   });
-  if (!due.length) return 0;
+  // PM 09.12: Deisi's team answer at 16:50 Tallinn listed «Ждёт ответа: Annika …» and the «⏰» reminder repeated the same client 30 s
+  // later. A client Deisi named in her own team message of the last 15 min is not reminded again in this tick.
+  const recentOut = await prisma.teamLog.findMany({
+    where: { dir: "out", createdAt: { gte: new Date(now - 15 * 60_000) } },
+    select: { text: true },
+  }).catch(() => [] as { text: string }[]);
+  const said = recentOut.map((r) => r.text).join("\n");
+  const fresh = due.filter((h) => {
+    const name = who(h.session);
+    return !(name && name.length > 3 && said.includes(name));
+  });
+  if (!fresh.length) return 0;
+  due.length = 0;
+  due.push(...fresh);
   due.sort((a, b) => Number(/^🔴/.test(b.summary)) - Number(/^🔴/.test(a.summary)));
   const lines = due.map((h) => `${/^🔴/.test(h.summary) ? "🔴" : "•"} ${who(h.session)} · ${CHANNEL_RU[h.channel] ?? h.channel} · ждёт ${ago(h.createdAt)}\n  ${h.summary.replace(/^🔴\s*/, "").replace(/\s+/g, " ").slice(0, 140)}`);
   await notifyTeam(`⏰ Ждут ответа человека (${due.length}):\n${lines.join("\n")}\n\nОтветили — напишите мне «ответили …» или ответьте из Gmail, закрою сама.`);
