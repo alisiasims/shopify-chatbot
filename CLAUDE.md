@@ -507,7 +507,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   Meta campaign «Black Week 17–30.11 · 3+1» PAUSED, spend 222.66 €, 2 purchases / 446 € by Meta.
 - 01.12 PM (~09:45Z, window 09:20-09:45Z): no new shop chats / calls / admin reports. Knowledge gap seen in e-mail cmx2hxo5 (29.11, rental for a photo shoot ->
   handoff «информации об аренде у меня нет»): knowledge.ts RENTAL line from the team's own 30.11 e-mail answer (full price, 50 % back after a clean return,
-  no lingerie / bodysuits). Phone prompt NOT changed (MCP prompt edits are only drafts) - add RENTAL at the next phone prompt edit.
+  no lingerie / bodysuits). Phone prompt: RENTAL added 09.12 (growth run, agtvrsn_6901m9d58…).
 - 01.12 PM (~11:45Z, window 09:45-11:45Z): e-mail #1867 (cmwcabuc) - the client swaps a pre-order Latte knee-pad pair for the black one in stock; Deisi's draft +
   handoff said «the price is the same as the Latte pair» (both 42 € on the site TODAY, but she PAID 35 € for the Latte line). order_status items now show
   «paid <amount>» per line; knowledge «CHANGING AN ITEM IN AN EXISTING ORDER»: compare with the paid line price, say the exact difference. (Phone prompt not
