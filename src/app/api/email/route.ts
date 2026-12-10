@@ -100,11 +100,15 @@ export async function POST(request: Request) {
       }
     }
 
+    // PM 10.12 (#1960): a client answered OUR letter sent from Gmail outside Deisi's chat («I'm taking the blue seamless version»);
+    // the quoted letter was cut, so Deisi guessed the item / shade / price in the draft. New chat -> keep our quoted letter as context.
+    const hadAnswer = await prisma.message.count({ where: { sessionId: session.id, role: "assistant" } });
+    const quote = hadAnswer ? "" : ourQuotedLetter(String(b.text || ""));
     await prisma.message.create({
       data: {
         sessionId: session.id,
         role: "user",
-        content: `Subject: ${subject}\nFrom: ${b.fromName ? `${b.fromName} ` : ""}<${fromEmail}>\n\n${text}`,
+        content: `Subject: ${subject}\nFrom: ${b.fromName ? `${b.fromName} ` : ""}<${fromEmail}>\n\n${text}${quote ? `\n\n[Our earlier letter that the client quoted - context only, written by our team:]\n${quote}` : ""}`,
         meta: { gmailMessageId: messageId },
         ...(okFiles.length ? { attachments: okFiles.map((f) => ({ name: f.name, type: f.type, size: f.size })) } : {}),
       },
@@ -204,6 +208,20 @@ async function unsubResult(threadId: string, method: string) {
   const label = method === "none" ? "⚠️ не получилось отписаться автоматически (нет ссылки) — отпишитесь вручную" : `✅ Дейси отписалась от рассылки (${method})`;
   await prisma.message.create({ data: { sessionId: s.id, role: "assistant", content: label, meta: { engine: "claude", unsubscribed: method, skip: { category: "newsletter", reason: label } } } });
   return { ok: true };
+}
+
+/** Our own earlier letter quoted under the client's reply (attribution line names DEESSE / our address), max 2000 chars. */
+function ourQuotedLetter(raw: string) {
+  const t = raw.replace(/\r/g, "");
+  const m = t.match(/\n([^\n]{0,200}(?:deesse|info@deesse\.ee)[^\n]{0,120}(?:wrote|a écrit|kirjutas|kirjoitti|написал\(а\)|написала|написал|пишет|schrieb|escribió|rakstīja|ha scritto)[^\n]{0,10}:?)[ \t]*\n/i);
+  if (!m || m.index === undefined) return "";
+  const rest = t.slice(m.index + m[0].length).split("\n");
+  const lines: string[] = [];
+  for (const l of rest) {
+    if (/^>/.test(l)) lines.push(l.replace(/^>+ ?/, ""));
+    else if (lines.length && l.trim()) break;
+  }
+  return lines.filter((l) => !/^>/.test(l)).join("\n").replace(/\n{3,}/g, "\n\n").trim().slice(0, 2000);
 }
 
 /** Keeps only the newest part of an e-mail (cuts quoted history and long signatures). */

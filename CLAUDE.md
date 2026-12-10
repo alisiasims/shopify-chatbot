@@ -573,3 +573,8 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   parcel is fine (and on 09.12 she had already called NP / made a new label, naming the client). checkStuckShipments: a team message (dir in, last 3 days) naming
   the order number or the client's full / last name -> no card, marked handled (log «[montonio] team already on it»). Team chat otherwise: no admin reports about
   Deisi; calls: 1 courier SMS (no card); Railway: no errors.
+- 10.12 PM (~11:45Z, window 10:05-11:40Z): e-mail #1960 (cmxhg9vz) - the client answered OUR 09.12 Gmail letter («I'm taking the blue seamless version»); the quoted
+  letter was cut (French «a écrit :» + «>» lines), so Deisi's draft named «the blue Seamless Ribbed leggings, same 39 €» as settled while 4 blue shades exist (her card
+  said «скорее всего»). /api/email: a NEW e-mail chat keeps our own quoted letter (attribution names DEESSE / info@deesse.ee) as context; knowledge: answering a choice
+  we offered -> never name the item / shade / price as settled when several could match. Phone prompt not changed (no order swaps by phone). Team chat: 1 Deisi card
+  (#1960, needed); no admin reports about Deisi; calls 0 (07:17Z courier SMS, no card); Railway: restart noise only.
