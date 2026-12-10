@@ -33,11 +33,33 @@ const GREETING = {
   studio: (n: string) => /[\u0400-\u04FF]/.test(n) ? `Здравствуйте, ${n}! Дэсс студио, ИИ-ассистент Дейси.` : `Tere, ${n}! Здравствуйте! Desse stuudio, AI-assistent Deisi.`,
 };
 
-function reply(v: { known: string; first_name: string; info: string }, who: "shop" | "studio" = "shop") {
+// owner 10.12 (about half of the studio callers hung up during the greeting; «Дейси должна быть эффективнее админа»): a known studio
+// client is greeted in HER language (contact label Язык: RU / ET) and, when she has a class within 48 h, Deisi names it right away -
+// the caller hears in the first seconds that Deisi already knows her and her booking.
+type Next = { title?: string; start?: string } | null | undefined;
+const titleCase = (t: string) => t.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_m, a: string, b: string) => a + b.toUpperCase());
+function whenSaid(iso: string, lang: "ru" | "et") {
+  const d = new Date(iso);
+  const day = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: "Europe/Tallinn" });
+  const today = day(new Date()), tomorrow = day(new Date(Date.now() + 864e5)), dd = day(d);
+  const hm = d.toLocaleTimeString("ru-RU", { timeZone: "Europe/Tallinn", hour: "2-digit", minute: "2-digit" });
+  if (lang === "ru") return `${dd === today ? "сегодня" : dd === tomorrow ? "завтра" : "послезавтра"} в ${hm}`;
+  return `${dd === today ? "täna" : dd === tomorrow ? "homme" : "ülehomme"} kell ${hm}`;
+}
+function studioGreeting(n: string, lang: string, next: Next) {
+  const l: "ru" | "et" | "" = lang === "ru" || lang === "et" ? lang : /[\u0400-\u04FF]/.test(n) ? "ru" : "";
+  const cls = next?.title && next?.start ? titleCase(next.title) : "";
+  if (l === "ru") return cls ? `Здравствуйте, ${n}! Дэсс студио, ИИ-ассистент Дейси. Вижу Вашу запись: ${cls}, ${whenSaid(next!.start!, "ru")}. Вы по ней звоните?` : `Здравствуйте, ${n}! Дэсс студио, ИИ-ассистент Дейси. Чем могу помочь?`;
+  if (l === "et") return cls ? `Tere, ${n}! Desse stuudio, AI-assistent Deisi. Näen Teie broneeringut: ${cls}, ${whenSaid(next!.start!, "et")}. Kas helistate selle pärast?` : `Tere, ${n}! Desse stuudio, AI-assistent Deisi. Kuidas saan aidata?`;
+  return GREETING.studio(n);
+}
+
+function reply(v: { known: string; first_name: string; info: string; lang?: string; next?: Next }, who: "shop" | "studio" = "shop") {
+  const first = v.known === "yes" && v.first_name ? (who === "studio" ? studioGreeting(v.first_name, v.lang || "", v.next) : GREETING.shop(v.first_name)) : "";
   return Response.json({
     type: "conversation_initiation_client_data",
     dynamic_variables: { caller_known: v.known, caller_first_name: v.first_name, caller_info: v.info },
-    ...(v.known === "yes" && v.first_name ? { conversation_config_override: { agent: { first_message: GREETING[who](v.first_name) } } } : {}),
+    ...(first ? { conversation_config_override: { agent: { first_message: first } } } : {}),
   });
 }
 
@@ -55,13 +77,13 @@ export async function POST(req: Request) {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-voice-secret": process.env.STUDIO_PHONE_SECRET || "" },
           body: JSON.stringify({ tool: "caller_lookup", caller }),
-        }).then((x) => x.json() as Promise<{ result?: { known?: string; first_name?: string; info?: string } }>),
+        }).then((x) => x.json() as Promise<{ result?: { known?: string; first_name?: string; info?: string; lang?: string; next?: Next } }>),
         4500,
-        {} as { result?: { known?: string; first_name?: string; info?: string } },
+        {} as { result?: { known?: string; first_name?: string; info?: string; lang?: string; next?: Next } },
       );
       const v = r?.result;
-      console.log(`[voice-init] studio known=${v?.known ?? "timeout"}`);
-      return reply(v?.known === "yes" ? { known: "yes", first_name: String(v.first_name || ""), info: String(v.info || "") } : unknown, "studio");
+      console.log(`[voice-init] studio known=${v?.known ?? "timeout"} lang=${v?.lang || "-"} next=${v?.next ? "yes" : "no"}`);
+      return reply(v?.known === "yes" ? { known: "yes", first_name: String(v.first_name || ""), info: String(v.info || ""), lang: String(v.lang || ""), next: v.next } : unknown, "studio");
     }
     const c = await withTimeout(customerByPhone(caller).catch((e) => { console.error("[voice-init] shopify", e instanceof Error ? e.message : e); return null; }), 3500, null);
     console.log(`[voice-init] shop known=${c ? "yes" : "no"}`);
