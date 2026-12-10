@@ -569,3 +569,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 09.12 PM (~15:50Z, window 13:45-15:45Z): Deisi's team answer 16:50 Tallinn listed «Ждёт ответа: <client> (почта), #1953-R1» and the «⏰ Ждут ответа» reminder
   named the same client 30 s later -> remindWaiting skips a client named in a Deisi team message of the last 15 min (d9990fc). Before 2 -> after 1. Team chat otherwise
   needed (task list / closing on Yuliia's request, #1953 card); no admin reports about Deisi. E-mails #1953 / #1942 correct. Calls: 1 courier SMS (no card). Railway: no errors.
+- 10.12 PM (~10:20Z, window 09.12 19:05Z - 10.12 09:45Z): Montonio card «📦 #1921 уже 7 дн. в пути» 08:49Z came 29 min AFTER Yuliia wrote that Nova Post confirmed the
+  parcel is fine (and on 09.12 she had already called NP / made a new label, naming the client). checkStuckShipments: a team message (dir in, last 3 days) naming
+  the order number or the client's full / last name -> no card, marked handled (log «[montonio] team already on it»). Team chat otherwise: no admin reports about
+  Deisi; calls: 1 courier SMS (no card); Railway: no errors.

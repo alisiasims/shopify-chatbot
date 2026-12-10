@@ -12,6 +12,7 @@
 import crypto from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { appUrl, notifyTeam } from "@/lib/notify";
+import { admin } from "@/lib/shop/shopify";
 
 const BASE = "https://shipping.montonio.com/api/v2";
 const EVENTS = ["shipment.registered", "shipment.registrationFailed", "shipment.labelsCreated", "shipment.statusUpdated"];
@@ -143,6 +144,27 @@ function alertText(w: { orderRef: string | null; carrier: string | null; country
   return `📦 ${who}${via ? ` (${via})` : ""} уже ${days} дн. «в пути» (с ${dm(w.statusSince)}) — возможно, застряла или потерялась у перевозчика.\n${track}\nПроверьте, пожалуйста, у перевозчика и напишите клиентке, пока она сама не начала искать посылку.`;
 }
 
+/** a person in the team chat (last 3 days) named this order (number) or its client (full name / last name) -> what matched, else "" */
+async function teamAlreadyOnIt(orderRef: string | null): Promise<string> {
+  const no = String(orderRef || "").replace(/\D/g, "");
+  if (!no) return "";
+  const rows = await prisma.teamLog.findMany({ where: { dir: "in", createdAt: { gte: new Date(Date.now() - 3 * DAY) } }, select: { text: true }, take: 300 });
+  if (!rows.length) return "";
+  const texts = rows.map((r) => r.text.toLowerCase());
+  if (texts.some((t) => new RegExp(`(^|\\D)${no}(\\D|$)`).test(t))) return "order " + no;
+  const d = await admin<{ orders: { nodes: { customer: { firstName: string | null; lastName: string | null } | null; shippingAddress: { firstName: string | null; lastName: string | null } | null }[] } }>(
+    `query($q: String!) { orders(first: 1, query: $q) { nodes { customer { firstName lastName } shippingAddress { firstName lastName } } } }`,
+    { q: `name:#${no}` },
+  );
+  const o = d.orders?.nodes?.[0];
+  const names = [o?.customer, o?.shippingAddress]
+    .flatMap((p) => [`${p?.firstName || ""} ${p?.lastName || ""}`.trim(), String(p?.lastName || "").trim()])
+    .map((x) => x.toLowerCase())
+    .filter((x) => x.length >= 4);
+  const hit = names.find((n) => texts.some((t) => t.includes(n)));
+  return hit ? "client name" : "";
+}
+
 /** hourly: stuck parcels -> one team message per parcel and status */
 export async function checkStuckShipments() {
   if (!montonioReady()) return { skipped: "no keys" };
@@ -171,6 +193,14 @@ export async function checkStuckShipments() {
     }
     const cur = await prisma.shipmentWatch.findUnique({ where: { id: w.id } });
     if (!cur || cur.status !== w.status || cur.alertedFor === cur.status) continue;
+    // PM 10.12 (#1921): the team had already called the carrier and written about this parcel (by the client's name) the day before ->
+    // the card was noise. A team message of the last 3 days naming the order number or the client -> no card, marked as handled.
+    const known = await teamAlreadyOnIt(cur.orderRef).catch(() => "");
+    if (known) {
+      console.log("[montonio] team already on it", cur.orderRef, known);
+      await prisma.shipmentWatch.update({ where: { id: w.id }, data: { alertedFor: cur.status, alertedAt: new Date() } });
+      continue;
+    }
     if (await notifyTeam(alertText(cur))) {
       await prisma.shipmentWatch.update({ where: { id: w.id }, data: { alertedFor: cur.status, alertedAt: new Date() } });
       sent++;
