@@ -388,6 +388,8 @@ export function startTeamTimer() {
       if (tallinn().minute % 10 >= 5) await import("./returns").then((m) => m.sweepReturnRequests()).catch((e) => console.error("[returns]", e));
       // owner 26.11 «добавь себестоимость в шопифай ко всем моделям»: Pleaser landed cost on 581 products, once
       // PM 01.12: client threads moved to spam by a Gmail emoji reaction («notification» skip) go back to the normal inbox (once)
+      // owner 11.12: studio phone option B - Twilio «primary handler fails» -> /api/voice/fallback rings the admins (insurance)
+      if (await once("fix:studio_voice_fallback_2026-12-11")) void setVoiceFallback("+37258989356").catch((e) => console.error("[voice-fallback] set", e));
       if (await once("fix:spam_client_threads_2026-12-01")) void (async () => {
         const rows = await prisma.chatSession.findMany({ where: { topic: "spam", updatedAt: { gte: new Date(Date.now() - 30 * 864e5) } }, select: { id: true } });
         let n = 0;
@@ -417,4 +419,22 @@ async function phoneDaySend() {
     method: "POST", headers: { "Content-Type": "application/json", "x-voice-secret": process.env.STUDIO_PHONE_SECRET || "" },
     body: JSON.stringify({ tool: "call_report", text: d.studio }),
   }).catch(() => null);
+}
+
+
+/** Sets the Twilio VoiceFallbackUrl of one of our numbers to <APP_URL>/api/voice/fallback (owner 11.12, studio option B). */
+async function setVoiceFallback(number: string) {
+  const sid = process.env.TWILIO_ACCOUNT_SID || "", token = process.env.TWILIO_AUTH_TOKEN || "";
+  const app = (process.env.APP_URL || "").replace(/\/+$/, "");
+  if (!sid || !token || !app) { console.error("[voice-fallback] missing Twilio keys or APP_URL"); return; }
+  const auth = `Basic ${Buffer.from(`${sid}:${token}`).toString("base64")}`;
+  const list = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/IncomingPhoneNumbers.json?PhoneNumber=${encodeURIComponent(number)}`, { headers: { Authorization: auth } });
+  const pn = (((await list.json().catch(() => ({}))) as { incoming_phone_numbers?: { sid: string; voice_url?: string }[] }).incoming_phone_numbers || [])[0];
+  if (!pn) { console.error("[voice-fallback] number not found", list.status); return; }
+  const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/IncomingPhoneNumbers/${pn.sid}.json`, {
+    method: "POST", headers: { Authorization: auth, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ VoiceFallbackUrl: `${app}/api/voice/fallback`, VoiceFallbackMethod: "POST" }).toString(),
+  });
+  const j = (await res.json().catch(() => ({}))) as { voice_fallback_url?: string; voice_url?: string; message?: string };
+  console.log(`[voice-fallback] ${number} status ${res.status} fallback=${j.voice_fallback_url} primary=${j.voice_url} ${j.message || ""}`);
 }
