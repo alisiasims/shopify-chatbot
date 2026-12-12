@@ -17,6 +17,16 @@ export async function answerFromTeam(questionId: string, answer: string, by: str
   const q = await prisma.staffQuestion.update({ where: { id: questionId }, data: { status: "answered", answer: answer.slice(0, 2000), by, answeredAt: new Date() } });
   const session = await prisma.chatSession.findUnique({ where: { id: q.sessionId } });
   if (!session) return "Переписка не найдена.";
+  // owner 12.12 (web cmxkfee7: Yuliia answered the client herself in /inbox, then wrote «Ответила сама» to Deisi's question -> Deisi
+  // sent the same answer again): when a colleague says she already answered, or a team message is in the chat after the question,
+  // Deisi does not write to the client.
+  const saidDone = /(ответил[аи]?|написал[аи]?)\s+(сама|сам|уже|клиент)|уже\s+(ответил|написал)|already\s+(answered|replied)|i\s+(answered|replied)|vastasin|kirjutasin/i.test(answer);
+  const teamAfter = await prisma.message.findFirst({ where: { sessionId: session.id, role: "assistant", createdAt: { gte: q.createdAt } }, orderBy: { createdAt: "desc" }, select: { meta: true } })
+    .then((m) => { const mt = (m?.meta ?? {}) as { engine?: string; by?: string }; return mt.engine === "team" || mt.by === "team"; }).catch(() => false);
+  if (saidDone || teamAfter) {
+    learnProductFact(q.question, answer, session.id).catch(() => {});
+    return "👌 Вы уже ответили клиенту — Дейси в этот чат повторно не пишет.";
+  }
   await prisma.message.create({
     data: {
       sessionId: session.id,
