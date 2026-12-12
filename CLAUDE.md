@@ -578,3 +578,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   said «скорее всего»). /api/email: a NEW e-mail chat keeps our own quoted letter (attribution names DEESSE / info@deesse.ee) as context; knowledge: answering a choice
   we offered -> never name the item / shade / price as settled when several could match. Phone prompt not changed (no order swaps by phone). Team chat: 1 Deisi card
   (#1960, needed); no admin reports about Deisi; calls 0 (07:17Z courier SMS, no card); Railway: restart noise only.
+- 12.12 PM (~09:45Z, window 11.12 13:45Z - 12.12 09:40Z): e-mail #2004 (cmxj4n64) - the client wrote in ENGLISH, Deisi's handoff draft was RUSSIAN: Gmail's Russian
+  quote header «Пт, 11 дек. 2026 г. в 16:39, DEESSE Style <info@deesse.ee>:» has no «написал» -> newestPart / cleanBody now also cut at a dated line ending in
+  «<e-mail>:» (test in widget-finnish). The draft is a Gmail draft - the team writes the real answer. Team chat: Sofi's wish 11.12 18:05 to the owner (Deisi DMs the
+  Advent «OPEN» winners) is impossible until Meta App Review is approved (IG DMs do not reach Deisi) - left with the owner. Calls: 1 silent caller (OK). Railway: no errors.

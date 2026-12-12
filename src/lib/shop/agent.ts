@@ -9,11 +9,12 @@ import { discountCode, orderLookupReady, runTool, toolDefs, type ToolContext } f
 import { rulesBlock, similarExamples } from "./learning";
 
 /** The client's own new words of an e-mail: no «Subject:/From:» header lines, no quoted history (PM 24.11: a Russian
- * «2 нояб. 2026 г., … написал(а):» quote header made Deisi answer an English e-mail in Russian). */
+ * «2 нояб. 2026 г., … написал(а):» quote header made Deisi answer an English e-mail in Russian; PM 12.12 #2004: Gmail's
+ * Russian «Пт, 11 дек. 2026 г. в 16:39, DEESSE Style <info@deesse.ee>:» has no «написал» at all - a dated line ending in «<e-mail>:»). */
 export function newestPart(text: string): string {
   let t = String(text || "").replace(/\r/g, "");
   t = t.replace(/^(?:(?:Subject|From|To|Date|Тема):[^\n]*\n)+/i, "");
-  const cut = t.search(/\n(?:_{8,}|-{3,} ?Original Message|From: [^\n]+\n(?:Sent|Date): |On [^\n]{5,160} wrote:|[^\n]{0,160}(?:написал\(а\)|написала|написал|пишет|kirjutas|kirjoitti|rakstīja|wrote):[ \t]*\n)/i);
+  const cut = t.search(/\n(?:_{8,}|-{3,} ?Original Message|From: [^\n]+\n(?:Sent|Date): |On [^\n]{5,160} wrote:|[^\n]{0,160}(?:написал\(а\)|написала|написал|пишет|kirjutas|kirjoitti|rakstīja|wrote):[ \t]*\n|[^\n]{0,60}\d[^\n]{0,120}<[^\s<>@]+@[^\s<>]+>:[ \t]*(?:\n|$))/i);
   const body = (cut > 0 ? t.slice(0, cut) : t).split("\n").filter((l) => !/^>/.test(l)).join("\n").trim();
   return body || String(text || "");
 }

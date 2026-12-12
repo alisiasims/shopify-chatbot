@@ -287,6 +287,9 @@ test('e-mail language comes from the new text, not from a quoted Russian header 
   assert.equal(messageLanguage(mail), 'English');
   assert.equal(messageLanguage('Здравствуйте!\nСколько стоит доставка?\n\nOn Mon, 23 Nov 2026 at 10:00, DEESSE <info@deesse.ee> wrote:\n> Hello'), 'Russian');
   assert.equal(messageLanguage('Tere! Kas kingad on olemas?'), 'Estonian');
+  // PM 12.12 (#2004): Gmail's Russian quote header without «написал»
+  assert.equal(messageLanguage('Subject: Re: Thank You for Your Order\nFrom: c <c@example.com>\nHello!\nI may have given the wrong measurements.\nThank you so much!\nПт, 11 дек. 2026 г. в 16:39, DEESSE Style <info@deesse.ee>:'), 'English');
+  assert.equal(messageLanguage('Hello!\nThank you so much!\nПт, 11 дек. 2026 г. в 16:39, DEESSE Style <info@deesse.ee>:\n> Здравствуйте'), 'English');
 });
 
 test('PM 30.11: a bare model code keeps the previous language; plain Estonian without diacritics is Estonian', () => {

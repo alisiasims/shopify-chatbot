@@ -226,7 +226,7 @@ function ourQuotedLetter(raw: string) {
 
 /** Keeps only the newest part of an e-mail (cuts quoted history and long signatures). */
 function cleanBody(text: string) {
-  const cut = text.replace(/\r/g, "").search(/\n(On .{5,120} wrote:|-----Original Message-----|_{8,}\n|From: .+\nSent: |Kirjutas .{3,80}:|\d{1,2}\.\d{1,2}\.\d{2,4}.{0,60}(kirjutas|пишет|wrote)|.{0,160}(написал\(а\)|написала|написал|пишет):[ \t]*\n)/i);
+  const cut = text.replace(/\r/g, "").search(/\n(On .{5,120} wrote:|-----Original Message-----|_{8,}\n|From: .+\nSent: |Kirjutas .{3,80}:|\d{1,2}\.\d{1,2}\.\d{2,4}.{0,60}(kirjutas|пишет|wrote)|.{0,160}(написал\(а\)|написала|написал|пишет):[ \t]*\n|[^\n]{0,60}\d[^\n]{0,120}<[^\s<>@]+@[^\s<>]+>:[ \t]*(?:\n|$))/i);   // PM 12.12: Gmail RU «Пт, 11 дек. … <info@deesse.ee>:»
   text = text.replace(/\r/g, "");
   const body = (cut > 20 ? text.slice(0, cut) : text).split("\n").filter((l) => !/^>/.test(l)).join("\n");
   return body.replace(/\n{3,}/g, "\n\n").trim();
