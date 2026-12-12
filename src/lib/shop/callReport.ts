@@ -16,12 +16,16 @@ import { callClaude, hasApiKey, type ContentBlock } from "@/lib/llm";
 const setting = async (key: string) => (await prisma.setting.findUnique({ where: { key } }).catch(() => null))?.value ?? null;
 
 /** ElevenLabs writes its call summary in English: the owner reads Russian. */
-async function toRussian(text: string) {
+export async function toRussian(text: string, kind: "summary" | "title" = "summary") {
   if (!text.trim() || /[а-яё]/i.test(text) || !hasApiKey()) return text;
+  // PM 12.12 (shop admin 14:25 Tallinn «что это значит Silent user engagement»): the 21:00 phone summary showed ElevenLabs' ENGLISH call titles
+  const system = kind === "title"
+    ? "Translate this short title of a phone call / SMS into plain Russian for the shop team (2-6 words, what happened in the call, e.g. «Silent user engagement» -> «Звонивший молчал», «Courier notification» -> «Уведомление курьера»). Keep names, product names, order numbers. Answer with the translation only."
+    : "Translate the phone call summary into natural, short Russian for the shop team. Keep names, numbers, product names, order numbers. Answer with the translation only.";
   const res = await callClaude({
-    system: "Translate the phone call summary into natural, short Russian for the shop team. Keep names, numbers, product names, order numbers. Answer with the translation only.",
+    system,
     messages: [{ role: "user", content: text.slice(0, 3000) }],
-    model: "claude-haiku-5-5", maxTokens: 800, temperature: 0,
+    model: "claude-haiku-5-5", maxTokens: kind === "title" ? 100 : 800, temperature: 0,
   }).catch(() => null);
   const out = res?.content.filter((b): b is Extract<ContentBlock, { type: "text" }> => b.type === "text").map((b) => b.text).join("").trim();
   return out || text;

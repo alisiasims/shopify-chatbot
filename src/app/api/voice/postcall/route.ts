@@ -6,7 +6,7 @@
  * Only calls of the shop agent are reported; other agents / events are ignored.
  */
 import { createHmac, timingSafeEqual } from "crypto";
-import { callActions, callText, claimCall, dropHangups, markCallSidDone, notePhoneDay, queueHangup, releaseCall, reportCall } from "@/lib/shop/callReport";
+import { callActions, callText, claimCall, dropHangups, markCallSidDone, notePhoneDay, queueHangup, releaseCall, reportCall, toRussian } from "@/lib/shop/callReport";
 import { notifyTeam } from "@/lib/notify";
 import { prisma } from "@/lib/prisma";
 
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
   const dv = d.conversation_initiation_client_data?.dynamic_variables || {};
   // owner 24.11: an SMS conversation with Deisi gets its own card («💬 SMS …») and a line in the daily phone summary
   const isSms = md.conversation_initiation_source === "twilio_sms" || !!md.sms;
-  const title = String(d.analysis?.call_summary_title || "").slice(0, 90);
+  const title = (await toRussian(String(d.analysis?.call_summary_title || "").slice(0, 90), "title").catch(() => String(d.analysis?.call_summary_title || ""))).slice(0, 90);   // PM 12.12: Russian titles in the daily phone summary
   const caller = String(md.phone_call?.external_number || md.sms?.sms_user_phone_number || dv.system__caller_id || "").replace(/[^\d+]/g, "").slice(0, 20);
   const ended = md.termination_reason ? String(md.termination_reason).slice(0, 120) : "";
   // growth 02.12 (studio 01.12: 4 of 5 calls hung up during Deisi's greeting, 0-11 s; the card read like a normal answered call

@@ -582,3 +582,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   quote header «Пт, 11 дек. 2026 г. в 16:39, DEESSE Style <info@deesse.ee>:» has no «написал» -> newestPart / cleanBody now also cut at a dated line ending in
   «<e-mail>:» (test in widget-finnish). The draft is a Gmail draft - the team writes the real answer. Team chat: Sofi's wish 11.12 18:05 to the owner (Deisi DMs the
   Advent «OPEN» winners) is impossible until Meta App Review is approved (IG DMs do not reach Deisi) - left with the owner. Calls: 1 silent caller (OK). Railway: no errors.
+- 12.12 PM (~13:50Z, window 11:45-13:45Z): report Yuliia 14:25 Tallinn («Дейзи, что это значит Silent user engagement» about the 21:00 phone summary line) -> Deisi first
+  invented a social-media meaning («тихие подписчики»), then answered right in the reply. The daily phone summary showed ElevenLabs' ENGLISH call titles: postcall now
+  translates call_summary_title to short Russian (callReport toRussian kind "title"); team prompt «СЛОВА ИЗ ТВОИХ УВЕДОМЛЕНИЙ»: explain a term from her own recent cards /
+  summaries in that sense, never a general meaning. Gift-card web chat 13:06Z (team answered in the chat + Deisi repeated it) = already fixed by c26e224. Calls 0; Railway: restart noise.
