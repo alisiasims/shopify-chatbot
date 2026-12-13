@@ -376,6 +376,14 @@ async function publishStory(id: string) {
 export function startSmmTimer() {
   const tick = async () => {
     try {
+      // owner 13.12 18:02 «отмени публикацию сторис магазина, комплекты собраны плохо и сторис все еще однообразные»:
+      // pause + cancel every planned frame (today and later); she turns it back on with «/smm on»
+      if (await once("smm_pause_owner:2026-12-13")) {
+        await setSetting("smm_on", "off");
+        const t0 = tallinn();
+        const res = await prisma.storyPost.updateMany({ where: { day: { gte: t0.date }, status: { in: ["pending", "approved"] } }, data: { status: "rejected", decidedBy: "owner 13.12: stories paused" } });
+        console.log(`[smm] paused by owner, cancelled ${res.count} frames`);
+      }
       if ((await setting("smm_on")) === "off") return;
       if (!(await approverChat())) return;   // nothing runs until the owner has registered her private chat («/smm <code>»)
       const t = tallinn();
