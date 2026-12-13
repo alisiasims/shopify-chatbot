@@ -154,6 +154,52 @@ async function frame(d: StoryData) {
       </div>
     );
   }
+  if (d.layout === "duel") {   // owner 13.12: this-or-that, two products big with «OR»
+    const [a, b] = d.products;
+    const imgs = await Promise.all([a, b].map((p) => photo(p?.image ?? null, 800)));
+    const w = 452, h = 640;
+    return (
+      <div style={{ ...bg, flexDirection: "column", padding: "80px 72px 110px", justifyContent: "space-between" }}>
+        <Brand />
+        <Texts d={d} big={100} />
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 24, position: "relative" }}>
+          {[a, b].map((p, i) => (
+            <div key={i} style={{ display: "flex", flexDirection: "column", gap: 18, width: w }}>
+              <div style={{ display: "flex", width: w, height: h, background: "#ffffff", borderRadius: 28, overflow: "hidden", border: `4px solid ${C.gold}` }}>
+                {imgs[i] ? <img src={imgs[i]!} width={w} height={h} style={{ objectFit: "cover" }} alt="" /> : null}
+              </div>
+              {d.showPrice && p ? <div style={{ display: "flex", justifyContent: "center", fontFamily: SANS, fontWeight: 600, fontSize: 40, color: C.gold2 }}>{eur(p.price)}</div> : null}
+            </div>
+          ))}
+          <div style={{ display: "flex", position: "absolute", left: 540 - 72 - 70, top: h / 2 - 70, width: 140, height: 140, borderRadius: 999, background: C.pill, color: C.pillText, alignItems: "center", justifyContent: "center", fontFamily: SERIF, fontSize: 56 }}>OR</div>
+        </div>
+        <Cta d={d} />
+      </div>
+    );
+  }
+  if (d.layout === "list") {   // owner 13.12: a numbered mini-guide
+    const img = d.products[0] ? await photo(d.products[0].image, 600) : null;
+    return (
+      <div style={{ ...bg, flexDirection: "column", padding: "80px 72px 110px", justifyContent: "space-between" }}>
+        <Brand />
+        <Texts d={d} big={92} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 34 }}>
+          {(d.points ?? []).map((t, i) => (
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 30 }}>
+              <div style={{ display: "flex", flexShrink: 0, width: 96, height: 96, borderRadius: 999, border: `3px solid ${C.gold}`, alignItems: "center", justifyContent: "center", fontFamily: SERIF, fontSize: 52, color: C.gold }}>{i + 1}</div>
+              <div style={{ display: "flex", fontFamily: SANS, fontSize: 44, lineHeight: 1.3, color: C.text }}>{t}</div>
+            </div>
+          ))}
+        </div>
+        {img ? (
+          <div style={{ display: "flex", alignSelf: "center", padding: 10, background: `linear-gradient(135deg, #7a5c2e, ${C.gold2} 30%, #9a7638 60%, #f0dca8)` }}>
+            <img src={img} width={360} height={360} style={{ objectFit: "cover", background: "#fff" }} alt="" />
+          </div>
+        ) : <div style={{ display: "flex" }} />}
+        <Cta d={d} />
+      </div>
+    );
+  }
   // text: a tip / message in a gold frame, an optional small product picture
   const img = d.products[0] ? await photo(d.products[0].image, 600) : null;
   return (

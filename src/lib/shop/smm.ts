@@ -21,7 +21,11 @@ import { getCatalog, heights } from "./catalog";
 import { activePromotions } from "./shopify";
 
 export type StoryData = {
-  layout: "product" | "collage" | "text" | "photo";
+  layout: "product" | "collage" | "text" | "photo" | "duel" | "list";
+  /** owner 13.12 («однообразно»): the day format this frame belongs to (FORMATS) */
+  format?: string;
+  /** layout list: 2-3 short numbered points */
+  points?: string[];
   /** owner 14.11: dark (heels, night, offers) or light (clothing, packaging, tips) */
   theme?: "dark" | "light";
   /** layout photo: a StoryAsset the owner sent to the bot */
@@ -61,15 +65,47 @@ async function once(key: string) {
 
 // ---------- planning ----------
 const SYSTEM = `You are the SMM lead of DEESSE (deesse.ee, Instagram @deesse_style), a Tallinn shop of pole dance shoes (Pleaser and others), dancewear, sporty glam, lingerie, swimwear and accessories, with a showroom; sister brand of the DEESSE pole dance studio. Brand voice: confident, feminine, empowering, a little playful («Sculpted. Refined. Powerful.», «We create QUEENS!»). Audience: women in Tallinn / Estonia who dance pole, exotic, high heels; the shop's Instagram speaks English only.
-You plan Instagram STORIES like a top 2026 SMM professional: each frame has ONE idea, very little text (readable in 2 seconds), a strong product visual, a clear next step. A day's sequence tells a mini-story (hook -> value -> proof/offer -> action), not 4 random ads. Mix pillars over the week: NEW IN / bestsellers, HOW TO CHOOSE (heel height for beginners, sizing, care), LOOKS (shoes + outfit for a class or a show), SOCIAL PROOF / community (why dancers love it), OFFERS (only real running promotions given below), MOTIVATION for the dance week. Seasonal hooks when real (e.g. Black Friday week, Christmas gifts, gift cards).
+You plan Instagram STORIES like a top 2026 SMM professional: each frame has ONE idea, very little text (readable in 2 seconds), a strong product visual, a clear next step. VARIETY (owner 13.12: «контент однообразный, как будто одно и то же постим»): every story day has its OWN DAY FORMAT, given in the request - build the whole day around it, the frames must look and read differently from the last days (other layouts, other angle, other product categories). Never the old fixed pattern «motivation photo 09:00 -> outfit collage 12:30 -> hero shoe 19:00 -> offer 21:00». A frame may be informative, playful or a question - not every frame is an ad. Pillars over the week: NEW IN / bestsellers, HOW TO CHOOSE (heel height for beginners, sizing, care), LOOKS (shoes + outfit for a class or a show), SOCIAL PROOF / community (why dancers love it), OFFERS (only real running promotions given below), MOTIVATION for the dance week. Seasonal hooks when real (e.g. Black Friday week, Christmas gifts, gift cards).
 Interactive stickers (link, poll) cannot be added through the API, so a frame cannot hold a tappable link. The CTA must make finding the product effortless: «Shop: deesse.ee · search "QUEEN"» (one short searchable word from the product title), «Link in bio», or «Try on: Showroom Tatari 64». No «DM us» calls to action for now: until Meta approves our app, Instagram DMs of clients do not reach our assistant (PM 14.11).
-LOOK (owner 14.11): theme «dark» (black + gold) for heels, night, show, offers; theme «light» (warm ivory) for clothing, jumpsuits, packaging, tips, gift ideas - a day mixes both, never 4 dark frames in a row. layout «photo» = one of the OWNER'S PHOTOS listed below (full screen, give its asset id) - use them: they are real and personal (our gift packaging, outfits on a model); at most 1-2 per day, never the same photo twice in two weeks.
+LOOK (owner 14.11): theme «dark» (black + gold) for heels, night, show, offers; theme «light» (warm ivory) for clothing, jumpsuits, packaging, tips, gift ideas - a day mixes both, never 4 dark frames in a row. layout «photo» = one of the OWNER'S PHOTOS listed below (full screen, give its asset id) - use them: they are real and personal (our gift packaging, outfits on a model); at most 1 per story day and only when it fits the day format (not every day), never the same photo twice in two weeks.
 Language (owner 14.11): the shop's Instagram is ENGLISH ONLY - every word on every frame (kicker, headline, sub, body, cta) in English. Never Estonian or Russian, not even one line. No hashtags. Max 1 emoji per frame.
 FACTS (owner 14.11): a number about a product (heel height, platform, size) may come ONLY from that product's own catalog line (column «heel»); never guess it from the model name or the photo. A heel-height comparison uses only products that HAVE a heel value, each frame's text must match the products shown (write heights as 7″ / 8″ / 9″ → three products whose heel column says exactly 7, 8 and 9 in). If the catalog has no product for a height, leave that height out.
 ONE WORLD PER FRAME (owner 14.11): all products in one frame (collage) belong to the same use - pole / exotic dance shoes with dancewear; bikini-fitness / stage-competition shoes (column «use» says bikini / fitness / competition stage) never next to pole or dancewear, they are a different audience; lingerie and swimwear are their own worlds too.
 Rules: use ONLY products from the catalog list (by handle), in stock; never write prices yourself (the picture shows the real price from the catalog when showPrice is true); never invent discounts, codes or promotions - only the ones listed as running; no health claims; no competitor names.
 Answer ONLY with JSON: {"frames":[{"slot":"HH:MM","pillar":"...","layout":"product|collage|text|photo","theme":"dark|light","asset":"asset id (photo layout only)","products":["handle",...],"kicker":"max 18 chars","headline":"max 28 chars","sub":"max 60 chars","body":"text layout only, max 160 chars","cta":"max 34 chars","showPrice":true|false,"why":"one sentence for the owner in Russian"}]}
-layout product = one product (1 handle); collage = 2-3 products (a look / a choice); text = a tip or a message (0-1 product as a small picture); photo = an owner's photo (0-1 product for the price).`;
+layout product = one product (1 handle); collage = 2-3 products (a look / a choice); duel = exactly 2 products big side by side with «OR» between them (this-or-that, two colours, two heel heights); list = a numbered mini-guide: "points" = 2-3 short lines (max 60 chars each), 0-1 product as a small picture; text = a tip or a message (0-1 product as a small picture); photo = an owner's photo (0-1 product for the price).
+For layout list add "points":["...","..."] to the frame JSON.`;
+
+// owner 13.12 («однообразно»): a different DAY FORMAT every story day, least recently used first
+const FORMATS: { id: string; brief: string }[] = [
+  { id: "this_or_that", brief: "THIS OR THAT: 2-3 «duel» frames (two products, same world: two colours, two heel heights, boots vs sandals, two bodysuits) + one closing frame. Playful, the viewer picks." },
+  { id: "one_hero", brief: "ONE HERO, DEEP DIVE: the whole day is about ONE product (not shown in the last 4 weeks): frame 1 the product big, frame 2 a «list» of 2-3 real features from its catalog text, frame 3 how to wear it (collage with 1-2 matching items), frame 4 price + where to find it." },
+  { id: "color_story", brief: "COLOUR STORY: pick ONE colour that has several products in stock (not black, not the colour of the last days) and show it across categories: shoes, clothing, accessories. Collage / product / duel mixed." },
+  { id: "budget_guide", brief: "GIFT GUIDE BY BUDGET: frames «under 30 €», «under 60 €», «under 100 €», «the dream gift» - each a product or collage whose real catalog price fits (the picture shows the price). Christmas / birthday gift angle when in season." },
+  { id: "shoe_school", brief: "SHOE SCHOOL (education): «list» and «text» frames that teach - heel height for a beginner vs advanced (only heel values from the catalog), platform or not, how to break in, care, sizing between two sizes - each with one real product. Calm, expert voice." },
+  { id: "new_in", brief: "NEW IN: only products from the NEWEST list below (most recently added to the shop), 3-4 different ones, at least two categories. Kicker «NEW IN»." },
+  { id: "category_spotlight", brief: "CATEGORY SPOTLIGHT: a category that was NOT in the stories of the last 3 weeks (see the counts below) - e.g. lingerie, swimwear, accessories, grip aids, bags, wigs, stockings, kneepads. 3-4 frames from that category only." },
+  { id: "one_shoe_three_looks", brief: "ONE SHOE, THREE LOOKS: one pair of pole/exotic shoes, then 3 collages with different outfits from the same world (class, show, photoshoot). Last frame: the shoe + price." },
+  { id: "myth_or_fact", brief: "MYTH OR FACT: 2-3 «text» or «list» frames with a common myth about pole shoes / dancewear and the real answer (only facts that are true and need no health claims), each answer pointing to a real product; last frame a product." },
+];
+async function pickFormat(day: string) {
+  let log: { day: string; f: string }[] = [];
+  try { log = JSON.parse((await setting("smm_formats")) || "[]"); } catch { log = []; }
+  const done = log.find((x) => x.day === day);
+  if (done) return FORMATS.find((x) => x.id === done.f) ?? FORMATS[0];
+  const lastUse = (id: string) => { const i = log.map((x) => x.f).lastIndexOf(id); return i < 0 ? -1 : i; };
+  const recent = new Set(log.slice(-4).map((x) => x.f));
+  const pool = FORMATS.filter((x) => !recent.has(x.id));
+  const pick = (pool.length ? pool : FORMATS).sort((a, b) => lastUse(a.id) - lastUse(b.id) || Math.random() - 0.5)[0];
+  return pick;
+}
+async function rememberFormat(day: string, f: string) {
+  let log: { day: string; f: string }[] = [];
+  try { log = JSON.parse((await setting("smm_formats")) || "[]"); } catch { log = []; }
+  log = log.filter((x) => x.day !== day).concat([{ day, f }]).slice(-30);
+  await setSetting("smm_formats", JSON.stringify(log));
+}
+const OFFER_RE = /\b(10\s?%|free (?:parcel|locker|shipping|delivery)|175\s?€|250\s?€|tag us|% off|discount|sale)\b/i;
 
 async function catalogBrief() {
   const all = await getCatalog();
@@ -98,10 +134,32 @@ async function buildFrames(day: string, dow: number, slots: string[], note = "")
   const perDay = slots.length;
   const promos = await activePromotions().catch(() => null);
   const history = await prisma.storyPost.findMany({ where: { createdAt: { gte: new Date(Date.now() - 28 * 86400_000) } }, orderBy: { createdAt: "desc" }, take: 40 });
-  const hist = history.map((h) => { const d = h.data as unknown as StoryData; return `${h.day} ${h.slot} ${h.status} ${d.pillar}: ${d.headline} [${d.products.map((p) => p.handle).join(",")}]`; }).join("\n") || "(nothing yet - this is the first week)";
+  const hist = history.map((h) => { const d = h.data as unknown as StoryData; return `${h.day} ${h.slot} ${h.status} ${d.format ?? "-"} / ${d.layout} / ${d.pillar}: ${d.headline} [${d.products.map((p) => p.handle).join(",")}]`; }).join("\n") || "(nothing yet - this is the first week)";
+  const fmt = await pickFormat(day);
+  const catAll = await getCatalog();
+  const typeOf = new Map(catAll.map((p) => [p.handle, p.productType || "-"]));
+  const shownTypes: Record<string, number> = {};
+  const shownLayouts: Record<string, number> = {};
+  let lastOffer: string | null = null;
+  for (const h of history.filter((x) => x.status !== "rejected" && x.createdAt.getTime() > Date.now() - 21 * 86400_000)) {
+    const d = h.data as unknown as StoryData;
+    shownLayouts[d.layout] = (shownLayouts[d.layout] ?? 0) + 1;
+    for (const p of d.products) { const t = typeOf.get(p.handle) ?? "-"; shownTypes[t] = (shownTypes[t] ?? 0) + 1; }
+    if (OFFER_RE.test([d.headline, d.sub, d.body, d.kicker].join(" ")) && (!lastOffer || h.day > lastOffer)) lastOffer = h.day;
+  }
+  const offerOk = !lastOffer || (Date.parse(day) - Date.parse(lastOffer)) / 86400_000 >= 6;
+  const stockTypes: Record<string, number> = {};
+  for (const p of catAll.filter((x) => x.inStock && x.image)) stockTypes[p.productType || "-"] = (stockTypes[p.productType || "-"] ?? 0) + 1;
+  const newest = catAll.filter((p) => p.inStock && p.image && p.priceMin > 0).sort((a, b) => Number(b.id) - Number(a.id)).slice(0, 25);
   const weekday = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][dow];
   const user = `Plan the stories for ${weekday} ${day} (Tallinn). Slots: ${slots.join(", ")} (${perDay} frame${perDay > 1 ? "s; 3 is fine if the story is stronger" : " - a REPLACEMENT for a frame the owner did not like (status rejected below): make it clearly different"}).
 Stories are posted on Monday, Wednesday and Sunday only.
+TODAY'S DAY FORMAT (owner 13.12: stories had become monotonous - follow this format, it differs from the last days): ${fmt.brief}
+OFFERS: ${offerOk ? "at most ONE frame today may mention a permanent offer (free locker shipping / 10% over 250€ / tag us) - only if it fits the format" : `NO offer frame today (the last one was ${lastOffer}; permanent offers at most once a week)`}. At most one MOTIVATION-only frame per week; at most one owner photo per day.
+LAYOUTS USED IN THE LAST 3 WEEKS: ${Object.entries(shownLayouts).map(([k, v]) => `${k} ${v}`).join(", ") || "none"} - prefer the least used ones (duel and list are new).
+PRODUCT TYPES SHOWN IN THE LAST 3 WEEKS: ${Object.entries(shownTypes).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(", ") || "none"}. IN STOCK BY TYPE: ${Object.entries(stockTypes).sort((a, b) => b[1] - a[1]).slice(0, 25).map(([k, v]) => `${k} ${v}`).join(", ")} - give room to the types that were rarely shown.
+NEWEST PRODUCTS (handle | title | type | price):
+${newest.map((p) => `${p.handle} | ${p.title} | ${p.productType || "-"} | ${p.priceMin}€`).join("\n")}
 ${(await setting("smm_rules"))?.trim() ? `THE OWNER'S STANDING RULES (always follow):\n${(await setting("smm_rules"))!.trim()}\n` : ""}${note ? `THE OWNER'S REQUEST FOR THIS PLAN (follow it exactly): ${note}\n` : ""}RUNNING PROMOTIONS: ${promos?.active.length ? promos.active.join("; ") : "none time-limited"}${promos?.upcoming.length ? `; COMING: ${promos.upcoming.join("; ")}` : ""}. Permanent: free parcel-locker shipping over 175€, 10% off orders over 250€, 10% off the next order for a story with our tag.
 POSTED / PLANNED BEFORE (do not repeat products or ideas from the last 2 weeks; «rejected» = the owner did not like it):
 ${hist}
@@ -118,13 +176,13 @@ ${await catalogBrief()}`;
     return byHandle.has(x) ? x : byTitle.get(h.trim().toLowerCase()) ?? x;
   };
   for (let attempt = 1; attempt <= 2; attempt++) {
-    const out = await planOnce(user, perDay, slots, byHandle, norm, attempt).catch((e) => { console.error("[smm] plan attempt", attempt, e instanceof Error ? e.message : e); return []; });
-    if (out.length) return out;
+    const out = await planOnce(user, perDay, slots, byHandle, norm, attempt, fmt.id, offerOk).catch((e) => { console.error("[smm] plan attempt", attempt, e instanceof Error ? e.message : e); return []; });
+    if (out.length) { await rememberFormat(day, fmt.id).catch(() => null); return out; }
   }
   return [];
 }
 
-async function planOnce(user: string, perDay: number, slots: string[], byHandle: Map<string, Awaited<ReturnType<typeof getCatalog>>[number]>, norm: (h: string) => string, attempt: number) {
+async function planOnce(user: string, perDay: number, slots: string[], byHandle: Map<string, Awaited<ReturnType<typeof getCatalog>>[number]>, norm: (h: string) => string, attempt: number, fmtId: string, offerOk: boolean) {
   // 24.11: 4000 was hit (stop=max_tokens) with only ~1.5-1.8k chars of text - the model's thinking counts too -> 12000
   const res = await callClaude({ system: SYSTEM, messages: [{ role: "user", content: user }], model: process.env.SHOP_MODEL || "claude-opus-5-5", maxTokens: 12000, temperature: attempt > 1 ? 0.6 : 0.8 });
   const text = res.content.filter((b): b is Extract<ContentBlock, { type: "text" }> => b.type === "text").map((b) => b.text).join("");
@@ -139,17 +197,21 @@ async function planOnce(user: string, perDay: number, slots: string[], byHandle:
     const asked = (Array.isArray(f.products) ? f.products : []).map(String);
     const handles = asked.map(norm).filter((h) => byHandle.get(h)?.inStock).slice(0, 3);
     if (asked.length && handles.length < asked.length) skipped.push(...asked.filter((h) => !byHandle.get(norm(h))?.inStock));
-    const layout = (["product", "collage", "text", "photo"].includes(String(f.layout)) ? String(f.layout) : "product") as StoryData["layout"];
-    if ((layout === "product" && handles.length < 1) || (layout === "collage" && handles.length < 2)) continue;   // an unknown product -> skip the frame
+    const layout = (["product", "collage", "text", "photo", "duel", "list"].includes(String(f.layout)) ? String(f.layout) : "product") as StoryData["layout"];
+    if ((layout === "product" && handles.length < 1) || (layout === "collage" && handles.length < 2) || (layout === "duel" && handles.length < 2)) continue;
+    const points = layout === "list" ? (Array.isArray(f.points) ? f.points : []).map((x) => String(x).trim().slice(0, 70)).filter(Boolean).slice(0, 3) : [];
+    if (layout === "list" && points.length < 2) { skipped.push("list without points"); continue; }   // an unknown product -> skip the frame
     const assetId = layout === "photo" ? String(f.asset || "").trim() : "";
     if (layout === "photo" && !(await prisma.storyAsset.findFirst({ where: { id: assetId, active: true }, select: { id: true } }))) { skipped.push(`unknown photo ${assetId}`); continue; }
     const s = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
     const data: StoryData = {
       layout, theme: f.theme === "light" ? "light" : "dark", ...(assetId ? { assetId } : {}), kicker: s(f.kicker, 22), headline: s(f.headline, 34), sub: s(f.sub, 70), body: s(f.body, 180), cta: s(f.cta, 40) || "deesse.ee",
-      showPrice: f.showPrice !== false && layout !== "text" && handles.length > 0, pillar: s(f.pillar, 30), why: s(f.why, 200),
+      showPrice: f.showPrice !== false && layout !== "text" && layout !== "list" && handles.length > 0, ...(points.length ? { points } : {}), format: fmtId, pillar: s(f.pillar, 30), why: s(f.why, 200),
       products: handles.map((h) => { const p = byHandle.get(h)!; return { handle: h, title: p.title, image: p.image ?? null, price: p.priceMin, compareAt: p.compareAt && p.compareAt > p.priceMin ? p.compareAt : null, url: p.url }; }),
     };
-    const shown = [data.kicker, data.headline, data.sub, data.body, data.cta].join(" ");
+    if (layout === "duel") data.products = data.products.slice(0, 2);
+    const shown = [data.kicker, data.headline, data.sub, data.body, data.cta, ...(data.points ?? [])].join(" ");
+    if (!offerOk && OFFER_RE.test(shown)) { skipped.push(`offer again: «${data.headline}»`); continue; }
     if (/[\u0400-\u04FF]|[õÕäÄöÖüÜšŠžŽ]/.test(shown)) { skipped.push(`not English: «${data.headline}»`); continue; }   // owner 14.11: English only
     // owner 14.11 (7/8/10 in text, 8 in photo): every heel number in the text must be the heel of a product in this frame
     const heelsShown = data.products.map((x) => { const c = byHandle.get(x.handle); const h = c ? heights(c).heel : null; return h ? Math.round(h / 2.54) : null; }).filter((n): n is number => n !== null);
@@ -202,7 +264,7 @@ async function toOwner(text: string) {
 }
 function caption(r: { day: string; slot: string; status: string }, d: StoryData) {
   const dm = r.day.split("-").reverse().slice(0, 2).join(".");
-  return `📲 Сторис @deesse_style · ${dm} ${r.slot} · ${d.pillar}\n${d.headline}${d.sub ? `\n${d.sub}` : ""}${d.products.length ? `\n🛍 ${d.products.map((p) => p.title).join(" · ")}` : ""}${d.why ? `\n💡 ${d.why}` : ""}${r.status === "approved" ? "\n✅ одобрено, выйдет по расписанию" : ""}`;
+  return `📲 Сторис @deesse_style · ${dm} ${r.slot} · ${d.pillar}${d.format ? ` · формат дня: ${d.format}` : ""}\n${d.headline}${d.points?.length ? `\n${d.points.map((x, i) => `${i + 1}. ${x}`).join("\n")}` : ""}${d.sub ? `\n${d.sub}` : ""}${d.products.length ? `\n🛍 ${d.products.map((p) => p.title).join(" · ")}` : ""}${d.why ? `\n💡 ${d.why}` : ""}${r.status === "approved" ? "\n✅ одобрено, выйдет по расписанию" : ""}`;
 }
 export async function sendCard(id: string) {
   const r = await prisma.storyPost.findUnique({ where: { id } });
