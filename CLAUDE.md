@@ -586,3 +586,8 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   invented a social-media meaning («тихие подписчики»), then answered right in the reply. The daily phone summary showed ElevenLabs' ENGLISH call titles: postcall now
   translates call_summary_title to short Russian (callReport toRussian kind "title"); team prompt «СЛОВА ИЗ ТВОИХ УВЕДОМЛЕНИЙ»: explain a term from her own recent cards /
   summaries in that sense, never a general meaning. Gift-card web chat 13:06Z (team answered in the chat + Deisi repeated it) = already fixed by c26e224. Calls 0; Railway: restart noise.
+- 13.12 SMM VARIETY (owner «контент сторис однообразный, как будто одно и то же постим»): 13.11-13.12 every day was the same 4-frame pattern (09:00 motivation on her
+  photo, 12:30 outfit collage, 19:00 hero shoe / look, 21:00 permanent offer). Now smm.ts FORMATS (this_or_that, one_hero, color_story, budget_guide, shoe_school,
+  new_in, category_spotlight, one_shoe_three_looks, myth_or_fact): one per story day, least recently used, never one of the last 4 (Setting smm_formats);
+  replacements keep the day's format. Permanent offers max once in 6 days (code drops offer frames otherwise), motivation max once a week, owner photo max 1/day.
+  New layouts duel (2 products + OR) and list (2-3 numbered points). The planner sees layouts / product types shown in 3 weeks and the 25 newest products (by id).
