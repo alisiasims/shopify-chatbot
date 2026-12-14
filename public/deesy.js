@@ -498,7 +498,7 @@ textarea{font-size:16px}}\
     if (mr && mr.width && mr.right <= r.left + 4) minX = mr.right + 2;
     var leftAbs0 = wr.left + L - cur;
     var need = Math.min(40, Math.max(0, Math.ceil(minX - leftAbs0)));
-    if (Math.abs(need - cur) > 0.5) { w.dataset.dzShift = String(need); w.style.marginLeft = need ? need + 'px' : ''; return; }   // re-measured next tick
+    if (Math.abs(need - cur) > 0.5) { w.dataset.dzShift = String(need); w.style.transform = need ? 'translateX(' + need + 'px)' : ''; }   // a transform, not a margin: a margin made the flex header shrink the logo (the shift jumped 29 / 10 / 13 px)
     hat.style.cssText = 'position:absolute;pointer-events:none;z-index:50;max-width:none;max-height:none;width:' + (2.11 * C) + 'px;height:' + (1.78 * C) + 'px;left:' + L + 'px;top:' + T + 'px';
   }
   put(); setTimeout(put, 50); setInterval(put, 1500); window.addEventListener('resize', put);
