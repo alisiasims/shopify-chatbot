@@ -467,12 +467,13 @@ textarea{font-size:16px}}\
 })();
 
 (function(){
-  // DEESSE holiday gnome hat on the logo (owner 14.12.2026) - shown until 07.01.2027, then nothing
+  // DEESSE holiday santa hat on the logo's «D» (owner 14.12.2026, her example picture) - shown until 07.01.2027, then nothing
   if (Date.now() > Date.parse('2027-01-08T00:00:00+02:00')) return;
-  var SRC = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%220.3%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23e3203f%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23c8102e%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%238c0a1f%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M22%2096%20C%2030%2070%2C%2042%2040%2C%2062%2020%20C%2074%208%2C%2092%204%2C%20108%2014%20C%2098%2014%2C%2088%2018%2C%2082%2028%20C%2076%2040%2C%2082%2070%2C%2092%2096%20Z%22%20fill%3D%22url%28%23g%29%22%2F%3E%3Cpath%20d%3D%22M62%2020%20C%2074%208%2C%2092%204%2C%20108%2014%20C%2099%2014%2C%2090%2018%2C%2084%2026%20C%2080%2022%2C%2072%2019%2C%2062%2020%20Z%22%20fill%3D%22%23000%22%20opacity%3D%22.12%22%2F%3E%3Ccircle%20cx%3D%22109%22%20cy%3D%2215%22%20r%3D%227%22%20fill%3D%22%23fff%22%20stroke%3D%22%23d9d9d9%22%20stroke-width%3D%221.5%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2290%22%20width%3D%2286%22%20height%3D%2217%22%20rx%3D%228.5%22%20fill%3D%22%23fff%22%20stroke%3D%22%23d9d9d9%22%20stroke-width%3D%221.5%22%2F%3E%3Cpath%20d%3D%22M20%2099%20q5%20-4%2010%200%20q5%204%2010%200%20q5%20-4%2010%200%20q5%204%2010%200%20q5%20-4%2010%200%20q5%204%2010%200%20q4%20-3%208%200%22%20stroke%3D%22%23e4e4e4%22%20stroke-width%3D%222%22%20fill%3D%22none%22%2F%3E%3C%2Fsvg%3E';
+  var SRC = 'https://shopify-chatbot-production-fbfb.up.railway.app/promo/santa-hat.png';
+  var FX = 0.014028056112224449, FY = 0.1, FC = 0.8;   // the D in the logo file: left, cap top, cap height (shares of the image)
   function put() {
     var img = document.querySelector('.site-logo-image');
-    if (!img || !img.getBoundingClientRect().height) return;
+    if (!img || !img.naturalWidth || !img.getBoundingClientRect().height) return;
     var w = img.closest('.site-logo') || img.parentElement;
     var hat = w.querySelector('.dz-gnome-hat');
     if (!hat) {
@@ -480,8 +481,12 @@ textarea{font-size:16px}}\
       if (getComputedStyle(w).position === 'static') w.style.position = 'relative';
       w.style.overflow = 'visible'; w.appendChild(hat);
     }
-    var r = img.getBoundingClientRect(), wr = w.getBoundingClientRect(), H = r.height, s = H * 0.85;
-    hat.style.cssText = 'position:absolute;pointer-events:none;z-index:50;max-width:none;transform:rotate(-12deg);width:' + s + 'px;height:' + s + 'px;left:' + (r.left - wr.left + r.width * 0.0) + 'px;top:' + (r.top - wr.top + H * -0.42) + 'px';
+    var r = img.getBoundingClientRect(), wr = w.getBoundingClientRect();
+    var k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
+    if (getComputedStyle(img).objectFit !== 'contain') k = r.width / img.naturalWidth;
+    var dw = img.naturalWidth * k, dh = img.naturalHeight * k, ox = (r.width - dw) / 2, oy = (r.height - dh) / 2;
+    var C = FC * dh, dx = r.left - wr.left + ox + FX * dw, dy = r.top - wr.top + oy + FY * dh;
+    hat.style.cssText = 'position:absolute;pointer-events:none;z-index:50;max-width:none;max-height:none;width:' + (2.11 * C) + 'px;height:' + (1.78 * C) + 'px;left:' + (dx - 1.11 * C) + 'px;top:' + (dy - 0.64 * C) + 'px';
   }
   put(); setInterval(put, 1500); window.addEventListener('resize', put);
 })();
