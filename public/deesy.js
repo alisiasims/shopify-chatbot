@@ -488,6 +488,10 @@ textarea{font-size:16px}}\
     var C = FC * dh, dx = r.left - wr.left + ox + FX * dw, dy = r.top - wr.top + oy + FY * dh;
     // keep the whole hat on screen (a logo at the left edge of a phone cut the bell off, owner 14.12)
     var L = Math.max(dx - 1.11 * C, -wr.left + 2), T = Math.max(dy - 0.64 * C, -wr.top - window.scrollY + 2);
+    // phone header: the menu button sits right next to the logo - the bell must not cover it (owner 14.12 «у магазина как было»)
+    var mt = document.querySelector('.site-header-menu-toggle');
+    var mr = mt && mt.getBoundingClientRect();
+    if (mr && mr.width && mr.right <= r.left + 4) L = Math.max(L, mr.right - wr.left + 1);
     hat.style.cssText = 'position:absolute;pointer-events:none;z-index:50;max-width:none;max-height:none;width:' + (2.11 * C) + 'px;height:' + (1.78 * C) + 'px;left:' + L + 'px;top:' + T + 'px';
   }
   put(); setInterval(put, 1500); window.addEventListener('resize', put);
