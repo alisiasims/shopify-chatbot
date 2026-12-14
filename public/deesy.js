@@ -470,7 +470,11 @@ textarea{font-size:16px}}\
   // DEESSE holiday santa hat on the logo's «D» (owner 14.12.2026, her example picture) - shown until 07.01.2027, then nothing
   if (Date.now() > Date.parse('2027-01-08T00:00:00+02:00')) return;
   var SRC = 'https://shopify-chatbot-production-fbfb.up.railway.app/promo/santa-hat.png';
-  var FX = 0.014028056112224449, FY = 0.1, FC = 0.8;   // the D in the logo file: left, cap top, cap height (shares of the image)
+  // owner 14.12 23:16 «шапка всё ещё плохо одета на первую букву»: the hat is anchored by its BRIM - the middle of the white fur band sits on the
+  // top of the «D», turned 10° so the brim lies flat on the letter; the tip falls to the left. When the logo is too close to the screen edge
+  // (or to the phone menu button), the LOGO moves right instead of the hat moving off the letter.
+  var FX = 14 / 998, FY = 20 / 200, FW = 217 / 998, FH = 161 / 200;   // the D in the logo file: left, top, width, height (shares of the image)
+  var HW = 274, HH = 232, BX = 190, BY = 88, ROT = 10, K = 1.25;     // hat png size, brim anchor, turn, brim length vs D width
   function put() {
     var img = document.querySelector('.site-logo-image');
     if (!img || !img.naturalWidth || !img.getBoundingClientRect().height) return;
@@ -485,14 +489,17 @@ textarea{font-size:16px}}\
     var k = Math.min(r.width / img.naturalWidth, r.height / img.naturalHeight);
     if (getComputedStyle(img).objectFit !== 'contain') k = r.width / img.naturalWidth;
     var dw = img.naturalWidth * k, dh = img.naturalHeight * k, ox = (r.width - dw) / 2, oy = (r.height - dh) / 2;
-    var C = FC * dh, dx = r.left - wr.left + ox + FX * dw, dy = r.top - wr.top + oy + FY * dh;
-    // keep the whole hat on screen (a logo at the left edge of a phone cut the bell off, owner 14.12)
-    var L = Math.max(dx - 1.11 * C, -wr.left + 2), T = Math.max(dy - 0.64 * C, -wr.top - window.scrollY + 2);
-    // phone header: the menu button sits right next to the logo - the bell must not cover it (owner 14.12 «у магазина как было»)
-    var mt = document.querySelector('.site-header-menu-toggle');
-    var mr = mt && mt.getBoundingClientRect();
-    if (mr && mr.width && mr.right <= r.left + 4) L = Math.max(L, mr.right - wr.left + 1);
-    hat.style.cssText = 'position:absolute;pointer-events:none;z-index:50;max-width:none;max-height:none;width:' + (2.11 * C) + 'px;height:' + (1.78 * C) + 'px;left:' + L + 'px;top:' + T + 'px';
+    var Dw = FW * dw, Dh = FH * dh, dx = r.left - wr.left + ox + FX * dw, dy = r.top - wr.top + oy + FY * dh;
+    var sc = Dw * K / 160, ax = dx + 0.55 * Dw, ay = dy + 0.22 * Dh;
+    var L = ax - BX * sc, T = ay - BY * sc;
+    // room on the left: the hat's left edge (after the turn, ~2 px) must stay on screen and right of the phone menu button
+    var cur = parseFloat(w.dataset.dzShift || '0') || 0;
+    var minX = 2, mt = document.querySelector('.site-header-menu-toggle'), mr = mt && mt.getBoundingClientRect();
+    if (mr && mr.width && mr.right <= r.left + 4) minX = mr.right + 2;
+    var leftAbs0 = wr.left + L - 4 - cur;
+    var need = Math.min(40, Math.max(0, Math.ceil(minX - leftAbs0)));
+    if (Math.abs(need - cur) > 0.5) { w.dataset.dzShift = String(need); w.style.marginLeft = need ? need + 'px' : ''; return; }   // re-measured next tick
+    hat.style.cssText = 'position:absolute;pointer-events:none;z-index:50;max-width:none;max-height:none;width:' + (HW * sc) + 'px;height:' + (HH * sc) + 'px;left:' + L + 'px;top:' + T + 'px;transform-origin:' + (BX * sc) + 'px ' + (BY * sc) + 'px;transform:rotate(' + ROT + 'deg)';
   }
-  put(); setInterval(put, 1500); window.addEventListener('resize', put);
+  put(); setTimeout(put, 50); setInterval(put, 1500); window.addEventListener('resize', put);
 })();
