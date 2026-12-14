@@ -666,7 +666,21 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       const how = str(input.prefers) === "phone" ? "по телефону" : str(input.prefers) === "email" ? "по e-mail" : "";
       const open = await prisma.staffQuestion.findFirst({ where: { sessionId: ctx.sessionId, status: "asked" }, orderBy: { createdAt: "desc" } });
       const link = appUrl() ? `\n${appUrl()}/inbox?chat=${ctx.sessionId}` : "";
-      await notifyTeam(
+      const contactLine = `📞 Клиентка ${how ? `просит связаться ${how}` : "оставила контакт"}: ${[phone, email].filter(Boolean).join(", ")}`;
+      // PM 14.12 (web chat cmxmz98w: «❓ Дейси спрашивает» 07:55 + «📞 Клиентка просит связаться» 07:56 = two team messages for one matter):
+      // while the team question of this chat is fresh (< 60 min, has its Telegram card), the contact is added to THAT card (edited), no new message.
+      let merged = false;
+      if (open?.tgMessageId && Date.now() - open.createdAt.getTime() < 60 * 60_000) {
+        const target = await telegramTarget().catch(() => null);
+        if (target) {
+          const r = await tg("editMessageText", {
+            chat_id: target.chatId, message_id: open.tgMessageId, disable_web_page_preview: true,
+            text: `❓ Дейси спрашивает (${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${s.customerName || s.customerEmail || s.title.slice(0, 40)}):\n${open.question}\n${contactLine}${link}\n\n↩️ Ответьте ОТВЕТОМ (reply) на это сообщение — Дейси сама напишет клиенту.`.slice(0, 3900),
+          }).catch(() => null);
+          merged = Boolean(r?.ok) || /not modified/i.test(String(r?.description ?? ""));
+        }
+      }
+      if (!merged) await notifyTeam(
         `📞 Клиентка ${how ? `просит связаться ${how}` : "оставила контакт"} (${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${s.customerName || s.title.slice(0, 40)}): ${[phone, email].filter(Boolean).join(", ")}` +
           (open ? `\nВопрос: ${open.question.slice(0, 300)}` : "") + link,
       );
