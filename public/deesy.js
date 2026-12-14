@@ -474,7 +474,6 @@ textarea{font-size:16px}}\
   // top of the «D», turned 10° so the brim lies flat on the letter; the tip falls to the left. When the logo is too close to the screen edge
   // (or to the phone menu button), the LOGO moves right instead of the hat moving off the letter.
   var FX = 14 / 998, FY = 20 / 200, FW = 217 / 998, FH = 161 / 200;   // the D in the logo file: left, top, width, height (shares of the image)
-  var HW = 274, HH = 232, BX = 190, BY = 88, ROT = 10, K = 1.25;     // hat png size, brim anchor, turn, brim length vs D width
   function put() {
     var img = document.querySelector('.site-logo-image');
     if (!img || !img.naturalWidth || !img.getBoundingClientRect().height) return;
@@ -490,16 +489,17 @@ textarea{font-size:16px}}\
     if (getComputedStyle(img).objectFit !== 'contain') k = r.width / img.naturalWidth;
     var dw = img.naturalWidth * k, dh = img.naturalHeight * k, ox = (r.width - dw) / 2, oy = (r.height - dh) / 2;
     var Dw = FW * dw, Dh = FH * dh, dx = r.left - wr.left + ox + FX * dw, dy = r.top - wr.top + oy + FY * dh;
-    var sc = Dw * K / 160, ax = dx + 0.55 * Dw, ay = dy + 0.22 * Dh;
-    var L = ax - BX * sc, T = ay - BY * sc;
+    // owner 14.12 23:25 (screenshot of the STUDIO logo: «мне нужен такой результат»): the same placement as on deessestudio.ee - no turn,
+    // size and offsets in units of the D height: 2.11 x 1.78, left = D left - 1.11, top = D top - 0.64
+    var C = Dh, L = dx - 1.11 * C, T = dy - 0.64 * C;
     // room on the left: the hat's left edge (after the turn, ~2 px) must stay on screen and right of the phone menu button
     var cur = parseFloat(w.dataset.dzShift || '0') || 0;
     var minX = 2, mt = document.querySelector('.site-header-menu-toggle'), mr = mt && mt.getBoundingClientRect();
     if (mr && mr.width && mr.right <= r.left + 4) minX = mr.right + 2;
-    var leftAbs0 = wr.left + L - 4 - cur;
+    var leftAbs0 = wr.left + L - cur;
     var need = Math.min(40, Math.max(0, Math.ceil(minX - leftAbs0)));
     if (Math.abs(need - cur) > 0.5) { w.dataset.dzShift = String(need); w.style.marginLeft = need ? need + 'px' : ''; return; }   // re-measured next tick
-    hat.style.cssText = 'position:absolute;pointer-events:none;z-index:50;max-width:none;max-height:none;width:' + (HW * sc) + 'px;height:' + (HH * sc) + 'px;left:' + L + 'px;top:' + T + 'px;transform-origin:' + (BX * sc) + 'px ' + (BY * sc) + 'px;transform:rotate(' + ROT + 'deg)';
+    hat.style.cssText = 'position:absolute;pointer-events:none;z-index:50;max-width:none;max-height:none;width:' + (2.11 * C) + 'px;height:' + (1.78 * C) + 'px;left:' + L + 'px;top:' + T + 'px';
   }
   put(); setTimeout(put, 50); setInterval(put, 1500); window.addEventListener('resize', put);
 })();
