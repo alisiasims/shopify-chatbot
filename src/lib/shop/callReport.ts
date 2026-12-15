@@ -251,7 +251,8 @@ export async function phoneDigest(): Promise<{ shop: string; studio: string }> {
   try { list = JSON.parse(row?.value || "[]"); } catch { list = []; }
   const text = (line: string, name: string) => {
     const mine = list.filter((x) => x.line === line);
-    if (!mine.length) return "";
+    // PM 15.12: «звонков 0 … авто-SMS: Уведомление курьера» next to «🌙 Итоги дня» told nobody anything -> no summary on a day with only automatic SMS
+    if (mine.every((x) => x.kind === "sms" && x.title.startsWith("авто-SMS"))) return "";
     const calls = mine.filter((x) => x.kind === "call"), sms = mine.filter((x) => x.kind === "sms"), web = mine.filter((x) => x.kind === "web");
     const hm = (iso: string) => new Date(iso).toLocaleTimeString("ru-RU", { timeZone: "Europe/Tallinn", hour: "2-digit", minute: "2-digit" });
     return [`📊 Телефон Дейси за сегодня (${name}): звонков ${calls.length}, SMS-переписок ${sms.length}${web.length ? `, голосовой чат на сайте ${web.length}` : ""}`,

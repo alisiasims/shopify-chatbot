@@ -597,3 +597,4 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   with a tracking number now adds «📦 <code> = заказ #… · name · e-mail» (tools.ts parcelOrders: ShipmentWatch, then shopify.ts orderByTracking, 45 days). Not yet seen live with a new letter.
   (2) studio call 16:53Z: hang-up card had no client name, said «ничего не сказал» (she said «Aitäh») and «язык et» -> neutral text, no language on hang-ups; the studio adds the full name
   by the number (phonestudio call_report). No admin reports; team chat: 1 Deisi message (needed); Railway: no errors. tests/widget-finnish: 19 locale tests fail also without this change (old mock).
+- 15.12 PM (~19:50Z, window 17:45-19:45Z): no new client chats / calls / admin reports. «📊 Телефон Дейси … звонков 0 … авто-SMS» came together with «🌙 Итоги дня» -> phoneDigest sends nothing on a day with only automatic SMS (shop and studio). Railway: restart noise only.
