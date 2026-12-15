@@ -5,7 +5,7 @@ import { brief, findVariant, getCatalog, getExtras, getProduct, getStock, search
 import { SHOP_URL, type Channel } from "./knowledge";
 import { paymentSmsText, sendSms, smsReady } from "./sms";
 import { productFacts } from "./productFacts";
-import { admin, adminReady, createOrder, deliveryOptions, orderByNumber, orderForTeam, ordersByEmail, type OrderItem } from "./shopify";
+import { admin, adminReady, createOrder, deliveryOptions, orderByNumber, orderByTracking, orderForTeam, ordersByEmail, type OrderItem } from "./shopify";
 
 /** Team notices are in Russian (owner 06.11: Yulia does not read Estonian). */
 const CHANNEL_RU: Record<string, string> = { phone: "звонок", web: "чат на сайте", instagram: "Instagram", messenger: "Messenger", email: "почта", app: "тест" };
@@ -304,6 +304,20 @@ export async function goneModelsOnSite(text: string): Promise<string> {
   }
   if (!hits.length) return `\nНа сайте модель ${[...codes].join(", ")} не нашла (уже снята).`;
   return `\nЭта модель ещё на сайте — если её нет и не будет, архивируйте товар (или уберите размеры), чтобы её не заказывали:\n${hits.join("\n")}`;
+}
+
+/** PM 15.12: a carrier's letter (Nova Post, DPD, Omniva …) names only the tracking number -> the order behind it, for the team's card. */
+async function parcelOrders(text: string): Promise<string> {
+  const codes = [...new Set(text.toUpperCase().match(/\b(?:[A-Z]{2,4}\d{8,18}[A-Z]{0,2}|\d{14})\b/g) ?? [])].slice(0, 3);
+  const lines: string[] = [];
+  for (const c of codes) {
+    const w = await prisma.shipmentWatch.findFirst({ where: { OR: [{ parcelId: c }, { trackingLink: { contains: c } }] }, select: { orderRef: true } }).catch(() => null);
+    const num = w?.orderRef?.match(/\d{3,}/)?.[0];
+    const o = num ? await orderForTeam(num).catch(() => null) : null;
+    const hit = o ? { order: o.order, customer: o.customer, email: o.email } : await orderByTracking(c).catch((e) => { console.error("[parcel] order lookup", e); return null; });
+    if (hit) lines.push(`📦 ${c} = заказ ${hit.order}${hit.customer ? ` · ${hit.customer}` : ""}${hit.email ? ` · ${hit.email}` : ""}`);
+  }
+  return lines.length ? `\n${lines.join("\n")}` : "";
 }
 
 /** skip_email categories -> inbox section (owner 06.11: separate sections for spam and collaborations). */
@@ -726,7 +740,9 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
         const s = await prisma.chatSession.findUnique({ where: { id: ctx.sessionId }, select: { customerName: true, customerEmail: true, title: true } }).catch(() => null);
         // PM 24.11: «Ответить поставщику» + «Pleaser отвечать не нужно» in one task -> neutral label; the reason says what to do
         const gone = await goneModelsOnSite(`${s?.title ?? ""} ${str(input.reason)}`).catch(() => "");
-        const text = (`Письмо поставщика / партнёра: ${s?.customerName || s?.customerEmail || ""} · «${(s?.title ?? "").slice(0, 80)}». ${str(input.reason)}`.slice(0, 500) + gone).slice(0, 1500);
+        const letter = await prisma.message.findFirst({ where: { sessionId: ctx.sessionId, role: "user" }, orderBy: { createdAt: "desc" }, select: { content: true } }).catch(() => null);
+        const parcel = await parcelOrders(`${s?.title ?? ""} ${str(input.reason)} ${letter?.content ?? ""}`).catch(() => "");
+        const text = (`Письмо поставщика / партнёра: ${s?.customerName || s?.customerEmail || ""} · «${(s?.title ?? "").slice(0, 80)}». ${str(input.reason)}`.slice(0, 500) + parcel + gone).slice(0, 1500);
         const open = await prisma.teamTask.findFirst({ where: { sessionId: ctx.sessionId, status: "open" } });
         if (!open) {
           const task = await prisma.teamTask.create({ data: { text, sessionId: ctx.sessionId, by: "Дейси" } });

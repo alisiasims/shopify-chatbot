@@ -80,7 +80,7 @@ export async function POST(req: Request) {
   // conversation -> a «💬 SMS» card next to the call card. A reply within 60 min after send_caller_sms to that number = part of the call.
   const askedAt = isSms && caller ? (await prisma.setting.findUnique({ where: { key: `sms_asked:${caller}` } }).catch(() => null))?.value : null;
   const smsReply = !!askedAt && Date.now() - new Date(askedAt).getTime() < 60 * 60_000;
-  const hangNote = "Клиент ничего не сказал — положил трубку во время приветствия Дейси. Перезвоните, пожалуйста.";
+  const hangNote = "Разговора не было — клиент положил трубку сразу после приветствия Дейси. Перезвоните, пожалуйста.";
   if (d.agent_id === WEB_AGENT) {
     // a visitor who opened the voice chat and said nothing (0-2 s) -> only a line in the daily summary, no card
     // the webhook excludes the transcript (17.11), so «she spoke» = a real summary or a call of 5+ s
@@ -109,7 +109,8 @@ export async function POST(req: Request) {
     const text = await callText({
       conversationId: d.conversation_id, caller, ended,
       startedAt: md.start_time_unix_secs ? new Date(md.start_time_unix_secs * 1000) : undefined,
-      durationSec: md.call_duration_secs, language: md.main_language, summary: hangNote,
+      durationSec: md.call_duration_secs, summary: hangNote,   // PM 15.12: no «язык» (a Russian client got «язык et» from the agent's start language)
+      clientName: studio ? undefined : String(dv.caller_first_name || "") || undefined,   // the studio adds the full name itself (call_report)
     }, studio ? "📞 Звонок в студию — положили трубку, перезвоните" : "📞 Звонок в магазин");
     await notePhoneDay(studio ? "studio" : "shop", "call", "положили трубку на приветствии");
     await queueHangup(d.conversation_id, { line: studio ? "studio" : "shop", caller, at: new Date().toISOString(), text });

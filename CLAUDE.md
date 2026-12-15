@@ -593,3 +593,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   New layouts duel (2 products + OR) and list (2-3 numbered points). The planner sees layouts / product types shown in 3 weeks and the 25 newest products (by id).
 - 15.12 PM (~11:55Z, window 09:45-11:45Z): no new shop chats / calls / admin reports. Found: the collab partner's letter of 03:39Z («our trainer comes tomorrow, until when?») had only a
   silent night card and the 15:00 shift list skips partners we already talk to (rule 21.11) -> shiftList: «🤝 Партнёры написали снова» = collab letters of the last 24 h in known threads, once.
+- 15.12 PM (~18:10Z, window 15:45-17:45Z): (1) Nova Post letter (cmxoz1rw: parcel waits, recipient's phone invalid) -> the team task named only the tracking number. A partner letter
+  with a tracking number now adds «📦 <code> = заказ #… · name · e-mail» (tools.ts parcelOrders: ShipmentWatch, then shopify.ts orderByTracking, 45 days). Not yet seen live with a new letter.
+  (2) studio call 16:53Z: hang-up card had no client name, said «ничего не сказал» (she said «Aitäh») and «язык et» -> neutral text, no language on hang-ups; the studio adds the full name
+  by the number (phonestudio call_report). No admin reports; team chat: 1 Deisi message (needed); Railway: no errors. tests/widget-finnish: 19 locale tests fail also without this change (old mock).

@@ -331,6 +331,30 @@ export async function orderForTeam(number: string) {
   return o ? { ...view(o), email: o.email, customer: o.customer?.displayName ?? null, total: `${Number(o.totalPriceSet.shopMoney.amount).toFixed(2)} EUR` } : null;
 }
 
+/**
+ * PM 15.12 (Nova Post: «parcel SHEE… is waiting, the recipient's phone is invalid»): a carrier letter names only the tracking number and the
+ * team had to look the order up. The shipped orders of the last 45 days whose tracking number / link has this code.
+ */
+export async function orderByTracking(code: string) {
+  type N = { name: string; email: string | null; customer: { displayName: string } | null; fulfillments: { trackingInfo: { number: string | null; url: string | null }[] }[] };
+  type Page = { orders: { nodes: N[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } } };
+  const since = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
+  const want = code.toUpperCase();
+  let after: string | null = null;
+  for (let p = 0; p < 6; p++) {
+    const d: Page = await admin<Page>(
+      `query($q: String!, $after: String) { orders(first: 50, after: $after, sortKey: CREATED_AT, reverse: true, query: $q) { pageInfo { hasNextPage endCursor }
+        nodes { name email customer { displayName } fulfillments(first: 5) { trackingInfo(first: 3) { number url } } } } }`,
+      { q: `created_at:>=${since}`, after },
+    );
+    const o = d.orders.nodes.find((x) => x.fulfillments.some((f) => f.trackingInfo.some((t) => `${t.number ?? ""} ${t.url ?? ""}`.toUpperCase().includes(want))));
+    if (o) return { order: o.name, customer: o.customer?.displayName ?? null, email: o.email };
+    if (!d.orders.pageInfo.hasNextPage) return null;
+    after = d.orders.pageInfo.endCursor;
+  }
+  return null;
+}
+
 type DraftNode = {
   id: string;
   name: string;
