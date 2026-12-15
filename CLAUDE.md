@@ -591,3 +591,5 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   new_in, category_spotlight, one_shoe_three_looks, myth_or_fact): one per story day, least recently used, never one of the last 4 (Setting smm_formats);
   replacements keep the day's format. Permanent offers max once in 6 days (code drops offer frames otherwise), motivation max once a week, owner photo max 1/day.
   New layouts duel (2 products + OR) and list (2-3 numbered points). The planner sees layouts / product types shown in 3 weeks and the 25 newest products (by id).
+- 15.12 PM (~11:55Z, window 09:45-11:45Z): no new shop chats / calls / admin reports. Found: the collab partner's letter of 03:39Z («our trainer comes tomorrow, until when?») had only a
+  silent night card and the 15:00 shift list skips partners we already talk to (rule 21.11) -> shiftList: «🤝 Партнёры написали снова» = collab letters of the last 24 h in known threads, once.

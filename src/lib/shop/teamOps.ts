@@ -169,6 +169,15 @@ export async function shiftList() {
   if (tasks.length) lines.push("📝 Задачи:\n" + tasks.map((t, i) => `${i + 1}. ${t.text}${t.by ? ` (${t.by})` : ""} · открыта ${ago(t.createdAt)} назад`).join("\n") );
   if (drafts.length) lines.push("🔁 Фоллоу-апы, отправьте сами:\n" + drafts.map((f) => `• ${who(f.session)}: ${f.text.slice(0, 100)}`).join("\n"));
   if (unpaid.length) lines.push("🧾 Заказы Дейси не оплачены:\n" + unpaid.map((s) => `• ${s}`).join("\n"));
+  // PM 15.12: a partner we already talk to wrote at night «our trainer comes tomorrow, until when can she come?» - the silent 05:39 card was the
+  // only trace and the 21.11 rule above kept it out of the list. Letters of the last 24 h are listed once, with what they ask.
+  const again = await prisma.message.findMany({
+    where: { role: "assistant", createdAt: { gte: new Date(Date.now() - 24 * 3600_000) }, meta: { path: ["skip", "category"], equals: "collaboration" }, session: { topic: "collab", reviewedAt: null } },
+    orderBy: { createdAt: "desc" },
+    select: { sessionId: true, meta: true, session: { select: { customerName: true, customerEmail: true, title: true, _count: { select: { messages: { where: { role: "user" } } } } } } },
+  }).catch(() => []);
+  const wrote = again.filter((m, i) => m.session._count.messages > 1 && again.findIndex((x) => x.sessionId === m.sessionId) === i);
+  if (wrote.length) lines.push("🤝 Партнёры написали снова (если ещё не ответили — ответьте из Gmail):\n" + wrote.map((m) => `• ${who(m.session)}: ${String((m.meta as { skip?: { reason?: string } } | null)?.skip?.reason ?? "").slice(0, 350)}`).join("\n"));
   if (collabs.length) lines.push(`🤝 Сотрудничество, не просмотрено: ${collabs.map((c) => who({ ...c, title: c.title })).join(", ")}`);
   const done = (tasks.length || people.length) ? "\n\nСделали — нажмите кнопку под этим сообщением (✅ 1 — задача 1, ✅ A — клиент A получил ответ)." : "";
   const text = lines.length ? `🗒 Задачи смены на ${new Date().toLocaleDateString("ru-RU", { timeZone: "Europe/Tallinn", day: "2-digit", month: "2-digit" })}\n\n${lines.join("\n\n")}${done}\n\nВсё в Shopify → Приложения → Deisi.` : "🗒 Задачи смены: всё сделано, никто не ждёт ✨";
