@@ -6,7 +6,7 @@
  * Only calls of the shop agent are reported; other agents / events are ignored.
  */
 import { createHmac, timingSafeEqual } from "crypto";
-import { callActions, callText, claimCall, dropHangups, markCallSidDone, notePhoneDay, queueHangup, releaseCall, reportCall, toRussian } from "@/lib/shop/callReport";
+import { callActions, callText, wantsCallback, claimCall, dropHangups, markCallSidDone, notePhoneDay, queueHangup, releaseCall, reportCall, toRussian } from "@/lib/shop/callReport";
 import { notifyTeam } from "@/lib/notify";
 import { prisma } from "@/lib/prisma";
 
@@ -131,7 +131,8 @@ export async function POST(req: Request) {
     const r = await fetch("https://www.deessestudio.ee/_functions/phonestudio", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-voice-secret": process.env.STUDIO_PHONE_SECRET || "" },
-      body: JSON.stringify({ tool: "call_report", text }),
+      // PM 15.12: the studio adds «Сделать: перезвонить клиенту» unless Deisi already handed this caller over in the call
+      body: JSON.stringify({ tool: "call_report", text, caller, callback: !isSms && wantsCallback(sumAll) }),
     }).catch(() => null);
     if (!r?.ok) { await releaseCall(d.conversation_id); console.error("[call-report] studio forward failed", r?.status); return Response.json({ error: "studio" }, { status: 502 }); }
     return Response.json({ ok: true, studio: true });
@@ -147,6 +148,8 @@ export async function POST(req: Request) {
     }
     return Response.json({ ok: true, sms: true });
   }
+  const actions = await callActions(d.conversation_id);
+  const tools = (await prisma.setting.findUnique({ where: { key: `call_tools:${d.conversation_id}` } }).catch(() => null))?.value || "";
   await reportCall({
     conversationId: d.conversation_id,
     caller,
@@ -154,8 +157,9 @@ export async function POST(req: Request) {
     durationSec: md.call_duration_secs,
     language: md.main_language,
     summary: hungUpEarly ? hangNote : d.analysis?.transcript_summary || "",
-    actions: await callActions(d.conversation_id),
+    actions,
     ended,
+    todo: wantsCallback(sumAll) && !/handoff_to_human|add_team_task/.test(tools) ? "перезвонить клиенту." : undefined,
   }).catch((e) => console.error("[call-report]", e));
   return Response.json({ ok: true });
 }

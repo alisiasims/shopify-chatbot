@@ -51,17 +51,30 @@ export type CallInfo = {
   clientName?: string;
   ended?: string;          // who ended / why
   actions?: string[];      // what Deisi did (tools)
+  todo?: string;           // what the team must do («перезвонить клиенту»)
 };
+
+// PM 15.12 (studio conv_2401m9w7: the caller asked «перезвоните мне» and hung up after 23 s): the card only retold the talk, with
+// «язык et» for a Russian call and an English «Call ended by remote party» - nothing said that somebody has to call back.
+const ENDED_RU: [RegExp, string][] = [[/end_call/i, "Дейси попрощалась и закончила звонок"], [/silence|inactiv/i, "тишина в трубке"], [/max(imum)?[^.]*duration/i, "предел длины звонка"], [/remote party/i, "клиент положил трубку"]];
+export const endedRu = (e: string) => ENDED_RU.find(([re]) => re.test(e))?.[1] || e;
+/** The caller asked to be called back (ElevenLabs' English summary). */
+export const wantsCallback = (summary: string) =>
+  /\b(call(ed|ing)?[ -]?back|callback|return (the|their|his|her) call|call (him|her|them) (back|on|at))\b/i.test(summary);
+/** main_language is the agent's start language; the summary tells when the caller spoke another one. */
+export const spokenLanguage = (main: string, summary: string) =>
+  /\b(in|to|speaks?|spoke) Russian\b/i.test(summary) ? "ru" : /\b(in|to|speaks?|spoke) English\b/i.test(summary) ? "en" : main;
 
 /** The card text (Russian). title: «📞 Звонок в магазин» / «📞 Звонок в студию». */
 export async function callText(c: CallInfo, title = "📞 Звонок в магазин"): Promise<string> {
   const lines = [
     `${title}${c.startedAt ? ` · ${tallinnTime(c.startedAt)}` : ""}${c.durationSec ? ` · ${mmss(c.durationSec)}` : ""}`,
-    `Кто: ${c.caller || "номер скрыт"}${c.clientName ? ` · ${c.clientName}` : ""}${c.language ? ` · язык ${c.language}` : ""}`,
+    `Кто: ${c.caller || "номер скрыт"}${c.clientName ? ` · ${c.clientName}` : ""}${c.language ? ` · язык ${spokenLanguage(c.language, c.summary || "")}` : ""}`,
   ];
   if (c.summary) lines.push("", (await toRussian(c.summary.trim())).slice(0, 1500));
   if (c.actions?.length) lines.push("", `Дейси сделала: ${c.actions.join(", ")}`);
-  if (c.ended) lines.push(`Окончание: ${c.ended}`);
+  if (c.ended) lines.push(`Окончание: ${endedRu(c.ended)}`);
+  if (c.todo) lines.push(`Сделать: ${c.todo}`);
   return lines.join("\n");
 }
 
