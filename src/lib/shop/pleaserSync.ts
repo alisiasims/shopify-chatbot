@@ -96,8 +96,8 @@ export async function pleaserSync(force = false): Promise<string> {
   for (const v of vs) {
     if (!v.sku) continue;
     const k = pleaserKey(v.sku, stats, v.title);
-    if (!k) { const it = v.sku.toUpperCase().replace(/-[^-]*$/, ""); if (isPleaserSku(it)) unmatched.push(v.sku); continue; }
-    if (!k.key && items.has(k.item)) unmatched.push(v.sku);
+    if (!k) { const it = v.sku.toUpperCase().replace(/-[^-]*$/, ""); if (isPleaserSku(it)) unmatched.push(`${v.sku}[${v.title}]:noparse`); continue; }
+    if (!k.key && items.has(k.item)) unmatched.push(`${v.sku}[${v.title}]:nosize`);
     let want: "CONTINUE" | "DENY" | null = null;
     if (k.key) { matched++; want = /^(YES|LOW)$/.test(stats.get(k.key)!.stock) ? "CONTINUE" : "DENY"; }
     else if (isPleaserSku(k.item) && !items.has(k.item)) { gone++; want = "DENY"; }
@@ -160,7 +160,7 @@ export async function pleaserSync(force = false): Promise<string> {
   }
   const msg = `${new Date().toISOString()} mode=${force ? "force" : mode} write_products=${canWrite} csv=${stats.size} variants=${vs.length} matched=${matched} discontinued=${gone} -> order ON ${toOn}, OFF ${toOff} (with supplier ETA ${offEta}, with own stock ${offStock})` +
     ` | products to draft ${toDraft.length} (done ${drafted}), revive ${toRevive.length} (done ${revived})${draftedTitles.length ? ` [${draftedTitles.slice(0, 20).join("; ")}]` : ""}` +
-    ` | unmatched Pleaser-like SKUs ${unmatched.length}${unmatched.length ? ` (${unmatched.slice(0, 15).join(", ")})` : ""}` +
+    ` | unmatched Pleaser-like SKUs ${unmatched.length}${unmatched.length ? ` (${unmatched.slice(0, 80).join(", ")})` : ""}` +
     ` | written ${written}, failed ${failed}${firstErr ? ` (${firstErr})` : ""} | e.g. ${sample.join("; ")}`;
   console.log(`[pleaser-sync] ${msg}`);
   await put("pleaser_sync_last", msg);
