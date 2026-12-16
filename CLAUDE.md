@@ -613,4 +613,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   13:58Z improvements: SKU without size -> size from the variant title, SKU tails cut, a Pleaser style without that size -> DENY (+132). BUG found + fixed
   the same run: own clothing SKUs with a size slash (IND-ND-EVATHONG-XS/S, QUEEN-CRMSHTP-BLR-*) were taken for Pleaser -> now only real Pleaser SKU shapes
   (letters+digits before the first «/»), one-size accessories map to Pleaser size «1» (DASC-L/XL = DASC-LXL); the 6 wrong variants were set back to CONTINUE by PM.
+  16.12 15:31Z (owner «25 позиций … исправь»): unmatched 0 - one-size SKUs «STAR02RS/B.1», «SIREN02RS/CP.1» -> Pleaser size 1; the log now separates
+  «sizes Pleaser does not make» (8: POISE501F/WSA/M-35, ADO730/BPU/M-43/44, LIP101RSI/C/C-SRS-43/44, ADO708N-RS/SRS-TPU/C-42/43/44 - closed, no stock).
   PM: scheduled task «DEESSE: синхронизация наличия Pleaser — PM» trig_01EV7Ts7L3kHjt3WJSdfpma7 (daily 11:47 Tallinn, cloud) checks the runs, fixes, reports.
