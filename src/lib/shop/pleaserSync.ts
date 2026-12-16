@@ -68,7 +68,7 @@ export async function pleaserSync(force = false): Promise<string> {
   const stats = await loadPleaser();
   const items = new Set([...stats.keys()].map((k) => k.split("|")[0]));
   const vs = await allVariants();
-  let matched = 0, toOn = 0, toOff = 0, gone = 0;
+  let matched = 0, toOn = 0, toOff = 0, gone = 0, offEta = 0, offStock = 0;
   const changes = new Map<string, { id: string; inventoryPolicy: "CONTINUE" | "DENY" }[]>();
   const sample: string[] = [];
   for (const v of vs) {
@@ -79,7 +79,7 @@ export async function pleaserSync(force = false): Promise<string> {
     if (k.key) { matched++; want = /^(YES|LOW)$/.test(stats.get(k.key)!.stock) ? "CONTINUE" : "DENY"; }
     else if (k.item.includes("/") && !items.has(k.item)) { gone++; want = "DENY"; }   // a Pleaser style no longer in the list = discontinued
     if (!want || want === v.inventoryPolicy) continue;
-    if (want === "CONTINUE") toOn++; else toOff++;
+    if (want === "CONTINUE") toOn++; else { toOff++; if (k.key && stats.get(k.key)!.eta) offEta++; if ((v.inventoryQuantity ?? 0) > 0) offStock++; }
     if (sample.length < 12) sample.push(`${v.sku} ${v.inventoryPolicy}->${want}`);
     const list = changes.get(v.product.id) ?? [];
     list.push({ id: v.id, inventoryPolicy: want });
@@ -97,7 +97,7 @@ export async function pleaserSync(force = false): Promise<string> {
       await new Promise((r) => setTimeout(r, 250));
     }
   }
-  const msg = `${new Date().toISOString()} mode=${force ? "force" : mode} csv=${stats.size} variants=${vs.length} matched=${matched} discontinued=${gone} -> order ON ${toOn}, OFF ${toOff}` +
+  const msg = `${new Date().toISOString()} mode=${force ? "force" : mode} csv=${stats.size} variants=${vs.length} matched=${matched} discontinued=${gone} -> order ON ${toOn}, OFF ${toOff} (with supplier ETA ${offEta}, with own stock ${offStock})` +
     ` | written ${written}, failed ${failed}${firstErr ? ` (${firstErr})` : ""} | e.g. ${sample.join("; ")}`;
   console.log(`[pleaser-sync] ${msg}`);
   await put("pleaser_sync_last", msg);
