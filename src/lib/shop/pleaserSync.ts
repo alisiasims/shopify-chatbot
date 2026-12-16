@@ -14,7 +14,7 @@ import { admin } from "./shopify";
 const CSV_URL = "https://www.pleaserusa.com/download/Inv_stat.csv";
 
 type Stat = { stock: string; eta: string };
-type V = { id: string; sku: string | null; inventoryPolicy: "CONTINUE" | "DENY"; inventoryQuantity: number | null; product: { id: string; title: string; status: string; tags: string[] } };
+type V = { id: string; title: string; sku: string | null; inventoryPolicy: "CONTINUE" | "DENY"; inventoryQuantity: number | null; product: { id: string; title: string; status: string; tags: string[] } };
 
 async function setting(key: string) { return (await prisma.setting.findUnique({ where: { key } }))?.value ?? null; }
 async function put(key: string, value: string) { await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } }); }
@@ -43,7 +43,7 @@ async function allVariants(): Promise<V[]> {
   let after: string | null = null;
   for (let i = 0; i < 60; i++) {
     const r: { productVariants: { nodes: V[]; pageInfo: { hasNextPage: boolean; endCursor: string } } } = await admin(
-      `query($a: String) { productVariants(first: 250, after: $a) { nodes { id sku inventoryPolicy inventoryQuantity product { id title status tags } } pageInfo { hasNextPage endCursor } } }`, { a: after });
+      `query($a: String) { productVariants(first: 250, after: $a) { nodes { id title sku inventoryPolicy inventoryQuantity product { id title status tags } } pageInfo { hasNextPage endCursor } } }`, { a: after });
     out.push(...r.productVariants.nodes);
     if (!r.productVariants.pageInfo.hasNextPage) break;
     after = r.productVariants.pageInfo.endCursor;
@@ -51,11 +51,21 @@ async function allVariants(): Promise<V[]> {
   return out;
 }
 
-/** our SKU -> the Pleaser row: «ITEM-38» = item ITEM, EU 38 = US 8; apparel «ITEM-S» = size S */
-function pleaserKey(sku: string, stats: Map<string, Stat>): { key: string; item: string } | null {
-  const m = sku.trim().toUpperCase().match(/^(.+)-([0-9]{2}|XS|S|M|L|XL)$/);
-  if (!m) return null;
-  const item = m[1];
+/** our SKU -> the Pleaser row: «ITEM-38» = item ITEM, EU 38 = US 8; apparel «ITEM-S» = size S.
+ *  PM 16.12 (515 unmatched): a SKU without a size («FLAM824/CR/M») takes the size from the variant title; an extra tail («LIP101RSI/C/C-SRS-43»)
+ *  is cut until the item is in the list. Returns key "" when the item is known but Pleaser has no such size (= cannot be ordered). */
+let ITEMS: Set<string> = new Set();
+function pleaserKey(sku: string, stats: Map<string, Stat>, title = ""): { key: string; item: string } | null {
+  let raw = sku.trim().toUpperCase();
+  let m = raw.match(/^(.+)-([0-9]{2}|XS|S|M|L|XL)$/);
+  if (!m) {
+    const t = String(title).toUpperCase().match(/\b(3[0-9]|4[0-9])\b|^(XS|S|M|L|XL)\b/);
+    if (!t || !raw.includes("/")) return null;
+    m = [raw, raw, t[1] || t[2]] as unknown as RegExpMatchArray;
+  }
+  let item = m[1];
+  while (!ITEMS.has(item) && item.includes("-") && item.lastIndexOf("-") > item.lastIndexOf("/")) item = item.slice(0, item.lastIndexOf("-"));
+  if (!ITEMS.has(item)) item = m[1];
   const size = /^\d+$/.test(m[2]) ? String(Number(m[2]) - 30) : m[2];
   const key = `${item}|${size}`;
   if (stats.has(key)) return { key, item };
@@ -69,6 +79,7 @@ export async function pleaserSync(force = false): Promise<string> {
   const canWrite = Boolean(sc?.currentAppInstallation.accessScopes.some((x) => x.handle === "write_products"));
   const stats = await loadPleaser();
   const items = new Set([...stats.keys()].map((k) => k.split("|")[0]));
+  ITEMS = items;
   const brands = new Set([...items].map((i) => (i.match(/^[A-Z]+/) || [""])[0]).filter((b) => b.length >= 2));
   const isPleaserSku = (item: string) => item.includes("/") && brands.has((item.match(/^[A-Z]+/) || [""])[0]);
   const vs = await allVariants();
@@ -78,12 +89,13 @@ export async function pleaserSync(force = false): Promise<string> {
   const unmatched: string[] = [];   // Pleaser-looking SKUs we could not map (size shape / item code) - for the PM check
   for (const v of vs) {
     if (!v.sku) continue;
-    const k = pleaserKey(v.sku, stats);
+    const k = pleaserKey(v.sku, stats, v.title);
     if (!k) { const it = v.sku.toUpperCase().replace(/-[^-]*$/, ""); if (isPleaserSku(it)) unmatched.push(v.sku); continue; }
     if (!k.key && items.has(k.item)) unmatched.push(v.sku);
     let want: "CONTINUE" | "DENY" | null = null;
     if (k.key) { matched++; want = /^(YES|LOW)$/.test(stats.get(k.key)!.stock) ? "CONTINUE" : "DENY"; }
-    else if (isPleaserSku(k.item) && !items.has(k.item)) { gone++; want = "DENY"; }   // a Pleaser style no longer in the list = discontinued
+    else if (isPleaserSku(k.item) && !items.has(k.item)) { gone++; want = "DENY"; }
+    else if (items.has(k.item)) want = "DENY";   // Pleaser makes this style but not this size -> cannot be ordered   // a Pleaser style no longer in the list = discontinued
     if (!want || want === v.inventoryPolicy) continue;
     if (want === "CONTINUE") toOn++; else { toOff++; if (k.key && stats.get(k.key)!.eta) offEta++; if ((v.inventoryQuantity ?? 0) > 0) offStock++; }
     if (sample.length < 12) sample.push(`${v.sku} ${v.inventoryPolicy}->${want}`);
@@ -97,7 +109,7 @@ export async function pleaserSync(force = false): Promise<string> {
   for (const v of vs) {
     const p = prods.get(v.product.id) ?? { title: v.product.title, status: v.product.status, tags: v.product.tags, pleaser: 0, gone: 0, qty: 0 };
     p.qty += Math.max(0, v.inventoryQuantity ?? 0);
-    const k = v.sku ? pleaserKey(v.sku, stats) : null;
+    const k = v.sku ? pleaserKey(v.sku, stats, v.title) : null;
     if (k && (k.key || isPleaserSku(k.item))) { p.pleaser++; if (!k.key && !items.has(k.item)) p.gone++; }
     prods.set(v.product.id, p);
   }
@@ -127,7 +139,9 @@ export async function pleaserSync(force = false): Promise<string> {
     }
     if (draftedTitles.length) await put(`pleaser_drafted:${new Date().toISOString().slice(0, 10)}`, draftedTitles.join("; "));
   }
-  if ((mode === "on" || force) && canWrite) {
+  const tooMany = toOff + toOn > 2500;   // a broken CSV / mapping must not close the whole shop
+  if (tooMany) { console.error(`[pleaser-sync] ${toOff + toOn} variant changes - too many, not written`); firstErr = "too many changes, skipped"; }
+  if ((mode === "on" || force) && canWrite && !tooMany) {
     for (const [pid, list] of changes) {
       try {
         const r = await admin<{ productVariantsBulkUpdate: { userErrors: { message: string }[] } }>(
