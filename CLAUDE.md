@@ -615,6 +615,9 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   (letters+digits before the first «/»), one-size accessories map to Pleaser size «1» (DASC-L/XL = DASC-LXL); the 6 wrong variants were set back to CONTINUE by PM.
   16.12 15:31Z (owner «25 позиций … исправь»): unmatched 0 - one-size SKUs «STAR02RS/B.1», «SIREN02RS/CP.1» -> Pleaser size 1; the log now separates
   «sizes Pleaser does not make» (8: POISE501F/WSA/M-35, ADO730/BPU/M-43/44, LIP101RSI/C/C-SRS-43/44, ADO708N-RS/SRS-TPU/C-42/43/44 - closed, no stock).
+  16.12 ~19:00Z (owner «поставить у нас на сайте код, который совпадает с плизер»): 488 variants of 60 published products got the Pleaser code as SKU
+  (admin session productVariantsBulkUpdate inventoryItem.sku): size-less SKUs «CLAS01/ND» -> «CLAS01/ND-35» (size from the variant title), «STAR02RS/B.1» ->
+  «STAR02RS/B», «SIREN02RS/CP.1» -> «SIREN02RS/CP», «DASC-L/XL» -> «DASC-LXL». Checked: 488/488 written, no SKU clashes. Draft / archived products not changed.
   PM: scheduled task «DEESSE: синхронизация наличия Pleaser — PM» trig_01EV7Ts7L3kHjt3WJSdfpma7 (daily 11:47 Tallinn, cloud) checks the runs, fixes, reports.
 - 16.12 PM (~17:50Z, window 15:45-17:45Z): weekly team feedback (19:34 Tallinn) told the team to write a date to the client of #1899 - fully refunded, nothing to ship. teamFeedback nothingToShip():
   cancelled / refunded / no items left = not in the lists; a supplier date already in the order note is quoted; open tasks younger than 3 days are not mentioned; maxTokens 900 -> 4000. One-line
