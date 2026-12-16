@@ -8,6 +8,13 @@ import { teamAnswer } from "@/lib/shop/team";
 
 const ANNOUNCEMENTS: { id: string; text?: string; make?: () => Promise<string> }[] = [
   {
+    // PM 16.12: the partner asked 15.12 03:39Z until what time she can come today (night card + 15:00 list of 15.12); our answer is not visible to Deisi
+    id: "2026-12-16-partner-pickup-tonight",
+    text:
+      "🤝 Сегодня вечером: тренер Amici Dancers (Раквере) хочет забрать коды и баннер. Выезжает около 17:30, в Таллинне будет примерно в 19:00, а шоурум работает до 19:00.\n" +
+      "Она спросила на info@deesse.ee, до скольки можно прийти; нашего ответа я не вижу. Если ещё не ответили — напишите ей из Gmail, кто её встретит и до которого часа. Если уже договорились, ничего делать не нужно.",
+  },
+  {
     // owner 04.12 «Юле ответ также отправь о том что сделано и о #1493, #1329 и #1300 висят с июля–августа»
     id: "2026-12-04-returns-yuliia",
     text:

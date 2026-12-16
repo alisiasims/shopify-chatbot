@@ -598,3 +598,5 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   (2) studio call 16:53Z: hang-up card had no client name, said «ничего не сказал» (she said «Aitäh») and «язык et» -> neutral text, no language on hang-ups; the studio adds the full name
   by the number (phonestudio call_report). No admin reports; team chat: 1 Deisi message (needed); Railway: no errors. tests/widget-finnish: 19 locale tests fail also without this change (old mock).
 - 15.12 PM (~19:50Z, window 17:45-19:45Z): no new client chats / calls / admin reports. «📊 Телефон Дейси … звонков 0 … авто-SMS» came together with «🌙 Итоги дня» -> phoneDigest sends nothing on a day with only automatic SMS (shop and studio). Railway: restart noise only.
+- 16.12 PM (~11:55Z, window 09:40-11:45Z): no new client chats / calls / admin reports; DHL letter handled right (1 card). A collab partner comes for her parcel TONIGHT ~19:00 (asked 15.12 03:39Z; our
+  Gmail answers in collab threads are not reported by the bridge, so it is unknown if anybody answered) -> one-off announce «2026-12-16-partner-pickup-tonight». Railway: no errors.
