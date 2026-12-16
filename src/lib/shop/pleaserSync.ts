@@ -55,12 +55,13 @@ async function allVariants(): Promise<V[]> {
  *  PM 16.12 (515 unmatched): a SKU without a size («FLAM824/CR/M») takes the size from the variant title; an extra tail («LIP101RSI/C/C-SRS-43»)
  *  is cut until the item is in the list. Returns key "" when the item is known but Pleaser has no such size (= cannot be ordered). */
 let ITEMS: Set<string> = new Set();
+let SHAPE: (item: string) => boolean = () => false;
 function pleaserKey(sku: string, stats: Map<string, Stat>, title = ""): { key: string; item: string } | null {
   const raw = sku.trim().toUpperCase();
   let m = raw.match(/^(.+)-([0-9]{2}|XS|S|M|L|XL)$/);
   if (!m) {
     const t = String(title).toUpperCase().match(/\b(3[0-9]|4[0-9])\b|^(XS|S|M|L|XL)\b/);
-    if (!t || !raw.includes("/")) return null;
+    if (!t || !SHAPE(raw)) return null;
     m = [raw, raw, t[1] || t[2]] as unknown as RegExpMatchArray;
   }
   let item = m[1];
@@ -69,6 +70,7 @@ function pleaserKey(sku: string, stats: Map<string, Stat>, title = ""): { key: s
   const size = /^\d+$/.test(m[2]) ? String(Number(m[2]) - 30) : m[2];
   const key = `${item}|${size}`;
   if (stats.has(key)) return { key, item };
+  if (!ITEMS.has(item) && !SHAPE(item)) return null;   // not a Pleaser SKU at all - never touched
   return { key: "", item };
 }
 
@@ -81,7 +83,10 @@ export async function pleaserSync(force = false): Promise<string> {
   const items = new Set([...stats.keys()].map((k) => k.split("|")[0]));
   ITEMS = items;
   const brands = new Set([...items].map((i) => (i.match(/^[A-Z]+/) || [""])[0]).filter((b) => b.length >= 2));
-  const isPleaserSku = (item: string) => item.includes("/") && brands.has((item.match(/^[A-Z]+/) || [""])[0]);
+  // PM 16.12: own clothing SKUs («IND-ND-EVATHONG-XS/S», «DASC-L/XL», «QUEEN-CRMSHTP-BLR-XS/S») were taken for Pleaser by the size slash ->
+  // a Pleaser item starts with letters + DIGITS before the first «/» (FLAM808N/BTPU/M, AMU20/W, SKY308/C-BP/C)
+  const isPleaserSku = (item: string) => /^[A-Z]{2,}[0-9]+[A-Z0-9-]*\/[A-Z0-9]/.test(item) && brands.has((item.match(/^[A-Z]+/) || [""])[0]);
+  SHAPE = isPleaserSku;
   const vs = await allVariants();
   let matched = 0, toOn = 0, toOff = 0, gone = 0, offEta = 0, offStock = 0;
   const changes = new Map<string, { id: string; inventoryPolicy: "CONTINUE" | "DENY" }[]>();
