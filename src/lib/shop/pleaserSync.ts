@@ -58,6 +58,7 @@ let ITEMS: Set<string> = new Set();
 let SHAPE: (item: string) => boolean = () => false;
 function pleaserKey(sku: string, stats: Map<string, Stat>, title = ""): { key: string; item: string } | null {
   const raw = sku.trim().toUpperCase();
+  for (const one of [raw, raw.replace(/\//g, "")]) if (stats.has(`${one}|1`)) return { key: `${one}|1`, item: one };   // accessories: Pleaser size «1» (DASC-L/XL = DASC-LXL)
   let m = raw.match(/^(.+)-([0-9]{2}|XS|S|M|L|XL)$/);
   if (!m) {
     const t = String(title).toUpperCase().match(/\b(3[0-9]|4[0-9])\b|^(XS|S|M|L|XL)\b/);
