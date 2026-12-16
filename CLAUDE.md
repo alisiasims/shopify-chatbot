@@ -610,4 +610,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   Dev Dashboard, Release asked for the owner's PASSKEY -> owner: verify + Shopify admin > Apps > Deisi > update permissions (owner_decisions shop-pleaser-scope).
   16.12 ~13:36Z owner granted deisi-7 (passkey + admin Update). 13:48Z first real run: written 1586 (OFF 1578, ON 8), failed 0; 5 products -> DRAFT + tag
   pleaser-gone (FLAMINGO-3850, FLAMINGO-808RB, ENCHANT-708, Flamingo-1020FST, Flamingo-1020). Log also lists «unmatched Pleaser-like SKUs» for the PM.
+  13:58Z improvements: SKU without size -> size from the variant title, SKU tails cut, a Pleaser style without that size -> DENY (+132). BUG found + fixed
+  the same run: own clothing SKUs with a size slash (IND-ND-EVATHONG-XS/S, QUEEN-CRMSHTP-BLR-*) were taken for Pleaser -> now only real Pleaser SKU shapes
+  (letters+digits before the first «/»), one-size accessories map to Pleaser size «1» (DASC-L/XL = DASC-LXL); the 6 wrong variants were set back to CONTINUE by PM.
   PM: scheduled task «DEESSE: синхронизация наличия Pleaser — PM» trig_01EV7Ts7L3kHjt3WJSdfpma7 (daily 11:47 Tallinn, cloud) checks the runs, fixes, reports.
