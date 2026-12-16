@@ -608,4 +608,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   + log «[pleaser-sync]». Railway CAN download the CSV (the cloud sandbox cannot - proxy). 16.12 13:21Z: variants 10008, matched 5183, discontinued 48 -> ON 2,
   OFF 1578 (366 with a style ETA, 18 with own stock) - NOT written: the app lacks write_products. Version deisi-7 (= deisi-6 + write_products) was filled in the
   Dev Dashboard, Release asked for the owner's PASSKEY -> owner: verify + Shopify admin > Apps > Deisi > update permissions (owner_decisions shop-pleaser-scope).
-  The next run after that writes by itself.
+  16.12 ~13:36Z owner granted deisi-7 (passkey + admin Update). 13:48Z first real run: written 1586 (OFF 1578, ON 8), failed 0; 5 products -> DRAFT + tag
+  pleaser-gone (FLAMINGO-3850, FLAMINGO-808RB, ENCHANT-708, Flamingo-1020FST, Flamingo-1020). Log also lists «unmatched Pleaser-like SKUs» for the PM.
+  PM: scheduled task «DEESSE: синхронизация наличия Pleaser — PM» trig_01EV7Ts7L3kHjt3WJSdfpma7 (daily 11:47 Tallinn, cloud) checks the runs, fixes, reports.
