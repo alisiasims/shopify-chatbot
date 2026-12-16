@@ -58,7 +58,7 @@ let ITEMS: Set<string> = new Set();
 let SHAPE: (item: string) => boolean = () => false;
 function pleaserKey(sku: string, stats: Map<string, Stat>, title = ""): { key: string; item: string } | null {
   const raw = sku.trim().toUpperCase();
-  for (const one of [raw, raw.replace(/\//g, "")]) if (stats.has(`${one}|1`)) return { key: `${one}|1`, item: one };   // accessories: Pleaser size «1» (DASC-L/XL = DASC-LXL)
+  for (const one of [raw, raw.replace(/\//g, ""), raw.replace(/\.\d+$/, "")]) if (stats.has(`${one}|1`)) return { key: `${one}|1`, item: one };   // accessories: Pleaser size «1» (DASC-L/XL = DASC-LXL)
   let m = raw.match(/^(.+)-([0-9]{2}|XS|S|M|L|XL)$/);
   if (!m) {
     const t = String(title).toUpperCase().match(/\b(3[0-9]|4[0-9])\b|^(XS|S|M|L|XL)\b/);
@@ -92,12 +92,12 @@ export async function pleaserSync(force = false): Promise<string> {
   let matched = 0, toOn = 0, toOff = 0, gone = 0, offEta = 0, offStock = 0;
   const changes = new Map<string, { id: string; inventoryPolicy: "CONTINUE" | "DENY" }[]>();
   const sample: string[] = [];
-  const unmatched: string[] = [];   // Pleaser-looking SKUs we could not map (size shape / item code) - for the PM check
+  const unmatched: string[] = [], notMade: string[] = [];   // Pleaser-looking SKUs we could not map (size shape / item code) - for the PM check
   for (const v of vs) {
     if (!v.sku) continue;
     const k = pleaserKey(v.sku, stats, v.title);
     if (!k) { const it = v.sku.toUpperCase().replace(/-[^-]*$/, ""); if (isPleaserSku(it)) unmatched.push(`${v.sku}[${v.title}]:noparse`); continue; }
-    if (!k.key && items.has(k.item)) unmatched.push(`${v.sku}[${v.title}]:nosize`);
+    if (!k.key && items.has(k.item)) notMade.push(v.sku);   // Pleaser does not make this size of the style -> stays closed (DENY)
     let want: "CONTINUE" | "DENY" | null = null;
     if (k.key) { matched++; want = /^(YES|LOW)$/.test(stats.get(k.key)!.stock) ? "CONTINUE" : "DENY"; }
     else if (isPleaserSku(k.item) && !items.has(k.item)) { gone++; want = "DENY"; }
@@ -160,6 +160,7 @@ export async function pleaserSync(force = false): Promise<string> {
   }
   const msg = `${new Date().toISOString()} mode=${force ? "force" : mode} write_products=${canWrite} csv=${stats.size} variants=${vs.length} matched=${matched} discontinued=${gone} -> order ON ${toOn}, OFF ${toOff} (with supplier ETA ${offEta}, with own stock ${offStock})` +
     ` | products to draft ${toDraft.length} (done ${drafted}), revive ${toRevive.length} (done ${revived})${draftedTitles.length ? ` [${draftedTitles.slice(0, 20).join("; ")}]` : ""}` +
+    ` | sizes Pleaser does not make ${notMade.length}${notMade.length ? ` (${notMade.slice(0, 20).join(", ")})` : ""}` +
     ` | unmatched Pleaser-like SKUs ${unmatched.length}${unmatched.length ? ` (${unmatched.slice(0, 80).join(", ")})` : ""}` +
     ` | written ${written}, failed ${failed}${firstErr ? ` (${firstErr})` : ""} | e.g. ${sample.join("; ")}`;
   console.log(`[pleaser-sync] ${msg}`);
