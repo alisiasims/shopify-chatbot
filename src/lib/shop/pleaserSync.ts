@@ -6,7 +6,7 @@
  * Our variants: SKU «<PLEASER_ITEM>-<EU size>» (FLAM808N/BTPU/M-38), EU = US + 30. On the site a size can be ordered when the variant's
  * inventoryPolicy is CONTINUE (pre-order «Delivery in 7–21 business days»), DENY = sold out. So: supplier YES / LOW -> CONTINUE, NO -> DENY.
  * Own stock is not touched (a DENY variant with stock still sells its own pairs). Runs on Railway (no computer needed), Setting pleaser_sync:
- * "dry" (default: only counts + log) | "on" (writes) | "off". Result: Setting pleaser_sync_last. Needs write_products on the app.
+ * "on" (default, writes) | "dry" (only counts + log) | "off". Result: Setting pleaser_sync_last. Needs write_products on the app.
  */
 import { prisma } from "@/lib/prisma";
 import { admin } from "./shopify";
@@ -63,8 +63,10 @@ function pleaserKey(sku: string, stats: Map<string, Stat>): { key: string; item:
 }
 
 export async function pleaserSync(force = false): Promise<string> {
-  const mode = (await setting("pleaser_sync")) || "dry";
+  const mode = (await setting("pleaser_sync")) || "on";   // owner 16.12 asked for the sync itself -> on by default ("dry" / "off" via Setting)
   if (mode === "off" && !force) return "off";
+  const sc = await admin<{ currentAppInstallation: { accessScopes: { handle: string }[] } }>(`{ currentAppInstallation { accessScopes { handle } } }`).catch(() => null);
+  const canWrite = Boolean(sc?.currentAppInstallation.accessScopes.some((x) => x.handle === "write_products"));
   const stats = await loadPleaser();
   const items = new Set([...stats.keys()].map((k) => k.split("|")[0]));
   const vs = await allVariants();
@@ -86,7 +88,7 @@ export async function pleaserSync(force = false): Promise<string> {
     changes.set(v.product.id, list);
   }
   let written = 0, failed = 0, firstErr = "";
-  if (mode === "on" || force) {
+  if ((mode === "on" || force) && canWrite) {
     for (const [pid, list] of changes) {
       try {
         const r = await admin<{ productVariantsBulkUpdate: { userErrors: { message: string }[] } }>(
@@ -97,7 +99,7 @@ export async function pleaserSync(force = false): Promise<string> {
       await new Promise((r) => setTimeout(r, 250));
     }
   }
-  const msg = `${new Date().toISOString()} mode=${force ? "force" : mode} csv=${stats.size} variants=${vs.length} matched=${matched} discontinued=${gone} -> order ON ${toOn}, OFF ${toOff} (with supplier ETA ${offEta}, with own stock ${offStock})` +
+  const msg = `${new Date().toISOString()} mode=${force ? "force" : mode} write_products=${canWrite} csv=${stats.size} variants=${vs.length} matched=${matched} discontinued=${gone} -> order ON ${toOn}, OFF ${toOff} (with supplier ETA ${offEta}, with own stock ${offStock})` +
     ` | written ${written}, failed ${failed}${firstErr ? ` (${firstErr})` : ""} | e.g. ${sample.join("; ")}`;
   console.log(`[pleaser-sync] ${msg}`);
   await put("pleaser_sync_last", msg);

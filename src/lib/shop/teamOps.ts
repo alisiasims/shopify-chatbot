@@ -411,7 +411,7 @@ export function startTeamTimer() {
       if (await once("fix:smm_bag_swap_2026-12-01")) void import("./smm").then((m) => m.fixBagSwap0112()).catch((e) => console.error("[smm] bag swap", e));
       if (await once("fix:cost_sync_2026-11-26")) void import("./costSync").then((m) => m.costSyncOnce()).catch((e) => console.error("[cost-sync]", e));
       // owner 16.12: Pleaser supplier stock -> which sizes can be ordered on the site (Pleaser updates ~22:00 / 02:00 Tallinn); first run 3 min after start
-      if ((t.hour === 3 || t.hour === 11 || t.hour === 23) && t.minute < 5 || (await once("pleaser_sync_first:2026-12-16b"))) void import("./pleaserSync").then((m) => m.pleaserSync()).catch((e) => console.error("[pleaser-sync]", e));
+      if ((t.hour === 3 || t.hour === 11 || t.hour === 23) && t.minute < 5 || (await once("pleaser_sync_first:2026-12-16c"))) void import("./pleaserSync").then((m) => m.pleaserSync()).catch((e) => console.error("[pleaser-sync]", e));
       // owner 24.11: one daily line-up of Deisi's phone calls and SMS conversations (shop -> team chat, studio -> studio admins), ~21:00 Tallinn
       { const now = tallinn(); if (now.hour === 21 && (await once(`report:phone_day:${now.date}`))) await phoneDaySend().catch((e) => console.error("[phone-day]", e)); }
     } catch (e) {
