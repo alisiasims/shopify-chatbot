@@ -1,0 +1,105 @@
+/**
+ * Owner 16.12 («пробел - обновление моделей обуви от pleaser, которые доступны к заказу у поставщика, а какие нет … без моего компа»):
+ * Pleaser USA publishes its wholesale inventory as a public CSV (Madison Barney 25.11, PDF «Pleaser CSV integration & Product images»):
+ * https://www.pleaserusa.com/download/Inv_stat.csv - one row per item + US size: PLEASER_ITEM, SIZE, STOCK_LEVEL (YES / LOW / NO), UPC, …, ETA, …
+ * updated twice a day (~12:00 and 16:00 PST = 22:00 / 02:00 Tallinn).
+ * Our variants: SKU «<PLEASER_ITEM>-<EU size>» (FLAM808N/BTPU/M-38), EU = US + 30. On the site a size can be ordered when the variant's
+ * inventoryPolicy is CONTINUE (pre-order «Delivery in 7–21 business days»), DENY = sold out. So: supplier YES / LOW -> CONTINUE, NO -> DENY.
+ * Own stock is not touched (a DENY variant with stock still sells its own pairs). Runs on Railway (no computer needed), Setting pleaser_sync:
+ * "dry" (default: only counts + log) | "on" (writes) | "off". Result: Setting pleaser_sync_last. Needs write_products on the app.
+ */
+import { prisma } from "@/lib/prisma";
+import { admin } from "./shopify";
+
+const CSV_URL = "https://www.pleaserusa.com/download/Inv_stat.csv";
+
+type Stat = { stock: string; eta: string };
+type V = { id: string; sku: string | null; inventoryPolicy: "CONTINUE" | "DENY"; inventoryQuantity: number | null; product: { id: string; title: string } };
+
+async function setting(key: string) { return (await prisma.setting.findUnique({ where: { key } }))?.value ?? null; }
+async function put(key: string, value: string) { await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } }); }
+
+export async function loadPleaser(): Promise<Map<string, Stat>> {
+  const res = await fetch(CSV_URL, { headers: { "User-Agent": "Mozilla/5.0 (DEESSE stock sync; info@deesse.ee)" }, signal: AbortSignal.timeout(120_000) });
+  if (!res.ok) throw new Error(`Pleaser CSV HTTP ${res.status}`);
+  const text = await res.text();
+  const lines = text.split(/\r?\n/);
+  const head = lines[0].split(",").map((s) => s.trim());
+  const iItem = head.indexOf("PLEASER_ITEM"), iSize = head.indexOf("SIZE"), iStock = head.indexOf("STOCK_LEVEL"), iEta = head.indexOf("ETA");
+  if (iItem < 0 || iSize < 0 || iStock < 0) throw new Error(`Pleaser CSV columns changed: ${head.slice(0, 10).join(",")}`);
+  const m = new Map<string, Stat>();
+  for (const l of lines.slice(1)) {
+    if (!l) continue;
+    const c = l.split(",");
+    const item = (c[iItem] || "").trim().toUpperCase(), size = (c[iSize] || "").trim().toUpperCase();
+    if (item && size) m.set(`${item}|${size}`, { stock: (c[iStock] || "").trim().toUpperCase(), eta: iEta >= 0 ? (c[iEta] || "").trim() : "" });
+  }
+  if (m.size < 5000) throw new Error(`Pleaser CSV too small (${m.size} rows) - not used`);
+  return m;
+}
+
+async function allVariants(): Promise<V[]> {
+  const out: V[] = [];
+  let after: string | null = null;
+  for (let i = 0; i < 60; i++) {
+    const r: { productVariants: { nodes: V[]; pageInfo: { hasNextPage: boolean; endCursor: string } } } = await admin(
+      `query($a: String) { productVariants(first: 250, after: $a) { nodes { id sku inventoryPolicy inventoryQuantity product { id title } } pageInfo { hasNextPage endCursor } } }`, { a: after });
+    out.push(...r.productVariants.nodes);
+    if (!r.productVariants.pageInfo.hasNextPage) break;
+    after = r.productVariants.pageInfo.endCursor;
+  }
+  return out;
+}
+
+/** our SKU -> the Pleaser row: «ITEM-38» = item ITEM, EU 38 = US 8; apparel «ITEM-S» = size S */
+function pleaserKey(sku: string, stats: Map<string, Stat>): { key: string; item: string } | null {
+  const m = sku.trim().toUpperCase().match(/^(.+)-([0-9]{2}|XS|S|M|L|XL)$/);
+  if (!m) return null;
+  const item = m[1];
+  const size = /^\d+$/.test(m[2]) ? String(Number(m[2]) - 30) : m[2];
+  const key = `${item}|${size}`;
+  if (stats.has(key)) return { key, item };
+  return { key: "", item };
+}
+
+export async function pleaserSync(force = false): Promise<string> {
+  const mode = (await setting("pleaser_sync")) || "dry";
+  if (mode === "off" && !force) return "off";
+  const stats = await loadPleaser();
+  const items = new Set([...stats.keys()].map((k) => k.split("|")[0]));
+  const vs = await allVariants();
+  let matched = 0, toOn = 0, toOff = 0, gone = 0;
+  const changes = new Map<string, { id: string; inventoryPolicy: "CONTINUE" | "DENY" }[]>();
+  const sample: string[] = [];
+  for (const v of vs) {
+    if (!v.sku) continue;
+    const k = pleaserKey(v.sku, stats);
+    if (!k) continue;
+    let want: "CONTINUE" | "DENY" | null = null;
+    if (k.key) { matched++; want = /^(YES|LOW)$/.test(stats.get(k.key)!.stock) ? "CONTINUE" : "DENY"; }
+    else if (k.item.includes("/") && !items.has(k.item)) { gone++; want = "DENY"; }   // a Pleaser style no longer in the list = discontinued
+    if (!want || want === v.inventoryPolicy) continue;
+    if (want === "CONTINUE") toOn++; else toOff++;
+    if (sample.length < 12) sample.push(`${v.sku} ${v.inventoryPolicy}->${want}`);
+    const list = changes.get(v.product.id) ?? [];
+    list.push({ id: v.id, inventoryPolicy: want });
+    changes.set(v.product.id, list);
+  }
+  let written = 0, failed = 0, firstErr = "";
+  if (mode === "on" || force) {
+    for (const [pid, list] of changes) {
+      try {
+        const r = await admin<{ productVariantsBulkUpdate: { userErrors: { message: string }[] } }>(
+          `mutation($p: ID!, $v: [ProductVariantsBulkInput!]!) { productVariantsBulkUpdate(productId: $p, variants: $v) { userErrors { message } } }`, { p: pid, v: list });
+        if (r.productVariantsBulkUpdate.userErrors.length) { failed += list.length; firstErr ||= r.productVariantsBulkUpdate.userErrors[0].message; }
+        else written += list.length;
+      } catch (e) { failed += list.length; firstErr ||= String(e).slice(0, 200); if (/access/i.test(String(e))) break; }
+      await new Promise((r) => setTimeout(r, 250));
+    }
+  }
+  const msg = `${new Date().toISOString()} mode=${force ? "force" : mode} csv=${stats.size} variants=${vs.length} matched=${matched} discontinued=${gone} -> order ON ${toOn}, OFF ${toOff}` +
+    ` | written ${written}, failed ${failed}${firstErr ? ` (${firstErr})` : ""} | e.g. ${sample.join("; ")}`;
+  console.log(`[pleaser-sync] ${msg}`);
+  await put("pleaser_sync_last", msg);
+  return msg;
+}
