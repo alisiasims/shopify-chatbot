@@ -600,3 +600,12 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 15.12 PM (~19:50Z, window 17:45-19:45Z): no new client chats / calls / admin reports. «📊 Телефон Дейси … звонков 0 … авто-SMS» came together with «🌙 Итоги дня» -> phoneDigest sends nothing on a day with only automatic SMS (shop and studio). Railway: restart noise only.
 - 16.12 PM (~11:55Z, window 09:40-11:45Z): no new client chats / calls / admin reports; DHL letter handled right (1 card). A collab partner comes for her parcel TONIGHT ~19:00 (asked 15.12 03:39Z; our
   Gmail answers in collab threads are not reported by the bridge, so it is unknown if anybody answered) -> one-off announce «2026-12-16-partner-pickup-tonight». Railway: no errors.
+- 16.12 PLEASER STOCK SYNC (owner: «пробел - обновление моделей обуви от pleaser… без моего компа»): src/lib/shop/pleaserSync.ts on Railway (teamOps timer 03:00 / 11:00 /
+  23:00 Tallinn; Pleaser updates ~22:00 / 02:00 Tallinn). Source = Madison Barney's (Pleaser USA) 25.11 letter, PDF «Pleaser CSV integration & Product images»:
+  public https://www.pleaserusa.com/download/Inv_stat.csv (no login; PLEASER_ITEM, SIZE (US), STOCK_LEVEL YES/LOW/NO, UPC, ETA per style, ITEM_STATUS; ~25.8k rows,
+  4.9 MB; Inv_item.csv = item list). Our SKU «<PLEASER_ITEM>-<EU>» (EU = US + 30, checked FLAM3028/BP/M, INF908/C/LV). YES/LOW -> variant inventoryPolicy CONTINUE
+  (pre-order), NO -> DENY; a Pleaser style (SKU with «/») missing from the list -> DENY. Setting pleaser_sync on (default) | dry | off; result Setting pleaser_sync_last
+  + log «[pleaser-sync]». Railway CAN download the CSV (the cloud sandbox cannot - proxy). 16.12 13:21Z: variants 10008, matched 5183, discontinued 48 -> ON 2,
+  OFF 1578 (366 with a style ETA, 18 with own stock) - NOT written: the app lacks write_products. Version deisi-7 (= deisi-6 + write_products) was filled in the
+  Dev Dashboard, Release asked for the owner's PASSKEY -> owner: verify + Shopify admin > Apps > Deisi > update permissions (owner_decisions shop-pleaser-scope).
+  The next run after that writes by itself.
