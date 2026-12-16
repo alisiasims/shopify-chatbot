@@ -56,7 +56,7 @@ async function allVariants(): Promise<V[]> {
  *  is cut until the item is in the list. Returns key "" when the item is known but Pleaser has no such size (= cannot be ordered). */
 let ITEMS: Set<string> = new Set();
 function pleaserKey(sku: string, stats: Map<string, Stat>, title = ""): { key: string; item: string } | null {
-  let raw = sku.trim().toUpperCase();
+  const raw = sku.trim().toUpperCase();
   let m = raw.match(/^(.+)-([0-9]{2}|XS|S|M|L|XL)$/);
   if (!m) {
     const t = String(title).toUpperCase().match(/\b(3[0-9]|4[0-9])\b|^(XS|S|M|L|XL)\b/);
