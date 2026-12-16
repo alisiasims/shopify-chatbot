@@ -14,15 +14,25 @@ type OrderNode = {
   tags: string[];
   sourceName: string | null;
   displayFulfillmentStatus: string;
+  displayFinancialStatus: string | null;
+  cancelledAt: string | null;
+  currentSubtotalLineItemsQuantity: number;
+  note: string | null;
   fulfillments: { createdAt: string }[];
 };
 
 const D = 86400_000;
 const day = (d: Date | string) => new Date(d).toLocaleDateString("ru-RU", { timeZone: "Europe/Tallinn", day: "2-digit", month: "2-digit" });
 
+// PM 16.12: #1899 (fully refunded, no items left) stood in the list «предзаказы ждут» with «сообщите клиентке дату»
+export const nothingToShip = (o: Pick<OrderNode, "cancelledAt" | "displayFinancialStatus" | "currentSubtotalLineItemsQuantity">) =>
+  !!o.cancelledAt || /^(REFUNDED|VOIDED)$/.test(o.displayFinancialStatus ?? "") || o.currentSubtotalLineItemsQuantity === 0;
+// the team already wrote the supplier's date into the order note («ждем 12/17/2026»)
+const noteDate = (note: string | null) => (note ?? "").match(/жд[её]м\D{0,15}(\d{1,4}[./-]\d{1,2}(?:[./-]\d{2,4})?)/i)?.[1] ?? "";
+
 async function shopFacts(since: Date) {
   if (!adminReady()) return null;
-  const q = `query($q: String!) { orders(first: 100, sortKey: CREATED_AT, reverse: true, query: $q) { nodes { name createdAt tags sourceName displayFulfillmentStatus fulfillments(first: 1) { createdAt } } } }`;
+  const q = `query($q: String!) { orders(first: 100, sortKey: CREATED_AT, reverse: true, query: $q) { nodes { name createdAt tags sourceName displayFulfillmentStatus displayFinancialStatus cancelledAt currentSubtotalLineItemsQuantity note fulfillments(first: 1) { createdAt } } } }`;
   const recent = await admin<{ orders: { nodes: OrderNode[] } }>(q, { q: `created_at:>=${since.toISOString()}` });
   const nodes = recent.orders.nodes;
   const offline = nodes.filter((o) => o.tags.includes("offline")).length;
@@ -31,15 +41,15 @@ async function shopFacts(since: Date) {
     .filter((o) => o.fulfillments[0] && !o.tags.includes("STOQ-preorder"))
     .map((o) => (new Date(o.fulfillments[0].createdAt).getTime() - new Date(o.createdAt).getTime()) / 3600_000);
   const avgShip = shipHours.length ? Math.round(shipHours.reduce((a, b) => a + b, 0) / shipHours.length) : null;
-  const waitingWeb = web.filter((o) => !o.tags.includes("STOQ-preorder") && /UNFULFILLED|ON_HOLD/.test(o.displayFulfillmentStatus) && Date.now() - new Date(o.createdAt).getTime() > 2 * D);
+  const waitingWeb = web.filter((o) => !nothingToShip(o) && !o.tags.includes("STOQ-preorder") && /UNFULFILLED|ON_HOLD/.test(o.displayFulfillmentStatus) && Date.now() - new Date(o.createdAt).getTime() > 2 * D);
   const pre = await admin<{ orders: { nodes: OrderNode[] } }>(q, { q: `tag:STOQ-preorder created_at:>=${new Date(Date.now() - 40 * D).toISOString()}` });
-  const oldPre = pre.orders.nodes.filter((o) => /UNFULFILLED|ON_HOLD|IN_PROGRESS|PARTIALLY/.test(o.displayFulfillmentStatus) && Date.now() - new Date(o.createdAt).getTime() > 10 * D);
+  const oldPre = pre.orders.nodes.filter((o) => !nothingToShip(o) && /UNFULFILLED|ON_HOLD|IN_PROGRESS|PARTIALLY/.test(o.displayFulfillmentStatus) && Date.now() - new Date(o.createdAt).getTime() > 10 * D);
   return {
     showroomSales: offline,
     webOrders: web.length,
     avgHoursToShipWeb: avgShip,
     webNotShippedOver2Days: waitingWeb.map((o) => `${o.name} (${day(o.createdAt)})`),
-    preordersOver10Days: oldPre.map((o) => `${o.name} (${day(o.createdAt)})`).reverse(),
+    preordersOver10Days: oldPre.map((o) => `${o.name} (${day(o.createdAt)}${noteDate(o.note) ? `, в заметке заказа уже есть дата поставки: ${noteDate(o.note)}` : ""})`).reverse(),
   };
 }
 
@@ -87,7 +97,8 @@ Format exactly:
 Что улучшить:
 1. ... 2. ... (1-4 numbered points, each = a concrete action for the team: unanswered questions of Deisi (list them shortly), clients waiting for a person more than a day, old pre-orders to check with the supplier and tell the clients an estimated date, web orders not shipped, open tasks older than 3 days).
 If there is really nothing to improve, write «Что улучшить: на этой неделе замечаний нет 🙌».
-Rules: use ONLY the facts given, never invent numbers or names. Never write about Deisi's improvements, new abilities or how the bot works - only what the team did and what it must do. No e-mails or phone numbers. Max ~1300 characters.`;
+Rules: use ONLY the facts given, never invent numbers or names. Never write about Deisi's improvements, new abilities or how the bot works - only what the team did and what it must do. No e-mails or phone numbers. Max ~1300 characters.
+Open tasks: mention ONLY those listed in tasksOpenOver3Days; newer open tasks are normal, say nothing about them or about the 3-day limit. A pre-order with a supplier date in its note: ask only to tell the client that date, not to ask the supplier again.`;
 
 export async function weeklyTeamFeedback() {
   const since = new Date(Date.now() - 7 * D);
@@ -95,7 +106,7 @@ export async function weeklyTeamFeedback() {
   const [shop, team] = await Promise.all([shopFacts(since).catch((e) => ({ error: String(e).slice(0, 200) })), teamFacts(since)]);
   const facts = JSON.stringify({ period, shop, team }, null, 1);
   try {
-    const res = await callClaude({ system: RULES, messages: [{ role: "user", content: `Facts of the week:\n${facts}` }], model: "claude-opus-5-5", maxTokens: 900, temperature: 0.3 });
+    const res = await callClaude({ system: RULES, messages: [{ role: "user", content: `Facts of the week:\n${facts}` }], model: "claude-opus-5-5", maxTokens: 4000, temperature: 0.3 });
     const text = res.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("\n").trim();
     if (text.length > 80) return text;
   } catch (e) {

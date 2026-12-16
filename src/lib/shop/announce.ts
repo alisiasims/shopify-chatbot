@@ -67,6 +67,11 @@ const ANNOUNCEMENTS: { id: string; text?: string; make?: () => Promise<string> }
       return /^SKIP\b/.test(a.trim()) ? "" : `Юлия, отвечаю на твой вопрос (16:30 и 16:33), простите за задержку.\n\n${a}`;
     },
   },
+  {
+    // PM 16.12: the weekly feedback of 19:34 listed a fully refunded order as a waiting pre-order
+    id: "2026-12-16-feedback-1899",
+    text: "Поправка к сводке за неделю: заказ #1899 из списка предзаказов вычеркните. Деньги по нему уже возвращены, клиентке писать о сроках не нужно. Остальные шесть в силе.",
+  },
 ];
 
 export async function sendAnnouncements() {
