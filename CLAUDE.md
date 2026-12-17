@@ -629,3 +629,8 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   task was seen only after 15:00 -> a task for TOMORROW before 15:00 gets one «⏰ Напоминание» at 10:00 of that day (tools.ts taskTomorrowMorning -> task_remind). Not yet seen live. (2) call cards said «язык et» for
   Russian callers (studio and shop; main_language is only the start language) -> the language is named only when the summary says it. Calls: 2 shop (OK), chats: #1987, crash mat (OK). Team chat: 10 Deisi messages in 28 h,
   none needless; no reports about Deisi. Railway: restart noise only.
+- 17.12 ELISA CALL RECORDINGS (owner «1 и 2 - сделай»): src/lib/shop/elisaCalls.ts, hourly from teamOps: SFTP elisa-sftp.railway.internal:22 (Railway var ELISA_SFTP_USERS =
+  ${{elisa-sftp.SFTP_USERS}}) -> Setting elisa_call:<file base> (XML meta, mp3 path); with Railway ELEVENLABS_API_KEY (owner creates it, owner_decisions elevenlabs-stt-key)
+  -> Scribe transcript + Claude review (Тема / Итог / Продажа / Хорошо / Улучшить / Для Дейси). PM read: GET /api/inbox/calls?days=7&full=1 (log-read token).
+  17.12 22:02Z first sync: 189 calls (mp3 + xml) stored, transcription off (no key). Weekly review: scheduled task «DEESSE: разбор звонков за неделю» trig_014MhRqnuWjksSuQ7BxpMEBN
+  (Mon 10:13 Tallinn): Deisi's calls (both agents) + admins' recordings + Elisa weekly Excel (asked 17.12) -> Claude Doc + message to the owner.
