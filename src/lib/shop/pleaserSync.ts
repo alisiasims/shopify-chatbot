@@ -57,7 +57,7 @@ async function allVariants(): Promise<V[]> {
 let ITEMS: Set<string> = new Set();
 let SHAPE: (item: string) => boolean = () => false;
 function pleaserKey(sku: string, stats: Map<string, Stat>, title = ""): { key: string; item: string } | null {
-  const raw = sku.trim().toUpperCase();
+  const raw = sku.replace(/\s+/g, "").toUpperCase();   // PM 17.12: «ENC708/C/B -35» (space before the size) was read as a discontinued style
   for (const one of [raw, raw.replace(/\//g, ""), raw.replace(/\.\d+$/, "")]) if (stats.has(`${one}|1`)) return { key: `${one}|1`, item: one };   // accessories: Pleaser size «1» (DASC-L/XL = DASC-LXL)
   let m = raw.match(/^(.+)-([0-9]{2}|XS|S|M|L|XL)$/);
   if (!m) {
@@ -92,15 +92,15 @@ export async function pleaserSync(force = false): Promise<string> {
   let matched = 0, toOn = 0, toOff = 0, gone = 0, offEta = 0, offStock = 0;
   const changes = new Map<string, { id: string; inventoryPolicy: "CONTINUE" | "DENY" }[]>();
   const sample: string[] = [];
-  const unmatched: string[] = [], notMade: string[] = [];   // Pleaser-looking SKUs we could not map (size shape / item code) - for the PM check
+  const unmatched: string[] = [], notMade: string[] = [], goneItems = new Set<string>();   // Pleaser-looking SKUs we could not map (size shape / item code) - for the PM check
   for (const v of vs) {
     if (!v.sku) continue;
     const k = pleaserKey(v.sku, stats, v.title);
-    if (!k) { const it = v.sku.toUpperCase().replace(/-[^-]*$/, ""); if (isPleaserSku(it)) unmatched.push(`${v.sku}[${v.title}]:noparse`); continue; }
+    if (!k) { const it = v.sku.replace(/\s+/g, "").toUpperCase().replace(/-[^-]*$/, ""); if (isPleaserSku(it)) unmatched.push(`${v.sku}[${v.title}]:noparse`); continue; }
     if (!k.key && items.has(k.item)) notMade.push(v.sku);   // Pleaser does not make this size of the style -> stays closed (DENY)
     let want: "CONTINUE" | "DENY" | null = null;
     if (k.key) { matched++; want = /^(YES|LOW)$/.test(stats.get(k.key)!.stock) ? "CONTINUE" : "DENY"; }
-    else if (isPleaserSku(k.item) && !items.has(k.item)) { gone++; want = "DENY"; }
+    else if (isPleaserSku(k.item) && !items.has(k.item)) { gone++; goneItems.add(k.item); want = "DENY"; }
     else if (items.has(k.item)) want = "DENY";   // Pleaser makes this style but not this size -> cannot be ordered   // a Pleaser style no longer in the list = discontinued
     if (!want || want === v.inventoryPolicy) continue;
     if (want === "CONTINUE") toOn++; else { toOff++; if (k.key && stats.get(k.key)!.eta) offEta++; if ((v.inventoryQuantity ?? 0) > 0) offStock++; }
@@ -158,7 +158,7 @@ export async function pleaserSync(force = false): Promise<string> {
       await new Promise((r) => setTimeout(r, 250));
     }
   }
-  const msg = `${new Date().toISOString()} mode=${force ? "force" : mode} write_products=${canWrite} csv=${stats.size} variants=${vs.length} matched=${matched} discontinued=${gone} -> order ON ${toOn}, OFF ${toOff} (with supplier ETA ${offEta}, with own stock ${offStock})` +
+  const msg = `${new Date().toISOString()} mode=${force ? "force" : mode} write_products=${canWrite} csv=${stats.size} variants=${vs.length} matched=${matched} discontinued=${gone}${goneItems.size ? ` (${[...goneItems].slice(0, 30).join(", ")})` : ""} -> order ON ${toOn}, OFF ${toOff} (with supplier ETA ${offEta}, with own stock ${offStock})` +
     ` | products to draft ${toDraft.length} (done ${drafted}), revive ${toRevive.length} (done ${revived})${draftedTitles.length ? ` [${draftedTitles.slice(0, 20).join("; ")}]` : ""}` +
     ` | sizes Pleaser does not make ${notMade.length}${notMade.length ? ` (${notMade.slice(0, 20).join(", ")})` : ""}` +
     ` | unmatched Pleaser-like SKUs ${unmatched.length}${unmatched.length ? ` (${unmatched.slice(0, 80).join(", ")})` : ""}` +
