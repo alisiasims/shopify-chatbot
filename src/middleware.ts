@@ -44,7 +44,7 @@ async function logReadAllowed(request: NextRequest, token: string) {
   // owner 11.11: the PM also reads the client conversations themselves (GET /api/inbox/pm, read-only)
   const path = request.nextUrl.pathname;
   const teamLog = path === "/api/inbox/telegram" && Boolean(request.nextUrl.searchParams.get("log"));
-  if (request.method !== "GET" || !(teamLog || path === "/api/inbox/pm")) return false;
+  if (request.method !== "GET" || !(teamLog || path === "/api/inbox/pm" || path === "/api/inbox/calls")) return false;   // 17.12: + Elisa call recordings
   return sameSecret(token, expected);
 }
 
