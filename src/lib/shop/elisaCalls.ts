@@ -72,7 +72,10 @@ export async function syncElisaCalls() {
     const files: { dir: string; name: string; size: number }[] = [];
     const walk = async (dir: string, depth: number) => {
       if (depth > 6 || files.length > 20000) return;
-      for (const e of await c.list(dir)) {
+      let list: Awaited<ReturnType<typeof c.list>> = [];
+      try { list = await c.list(dir); } catch { return; }   // e.g. lost+found of the volume
+      for (const e of list) {
+        if (e.name === "lost+found") continue;
         if (e.type === "d") await walk(`${dir}/${e.name}`, depth + 1);
         else files.push({ dir, name: e.name, size: e.size });
       }
