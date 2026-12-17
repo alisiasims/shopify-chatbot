@@ -618,6 +618,9 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   16.12 ~19:00Z (owner «поставить у нас на сайте код, который совпадает с плизер»): 488 variants of 60 published products got the Pleaser code as SKU
   (admin session productVariantsBulkUpdate inventoryItem.sku): size-less SKUs «CLAS01/ND» -> «CLAS01/ND-35» (size from the variant title), «STAR02RS/B.1» ->
   «STAR02RS/B», «SIREN02RS/CP.1» -> «SIREN02RS/CP», «DASC-L/XL» -> «DASC-LXL». Checked: 488/488 written, no SKU clashes. Draft / archived products not changed.
+  17.12 PM: SKUs with a space («ENC708/C/B -35») were read as a discontinued style -> ENCHANT-708 black was wrongly in DRAFT 16-17.12; spaces are now ignored
+  (10:01Z run: revived, 5 sizes ON). The log names the discontinued styles; a slot runs once in any minute of its hour (Setting pleaser_sync:<date>:<hour>),
+  so a deploy at 11:00 / 23:00 / 03:00 no longer loses the run.
   PM: scheduled task «DEESSE: синхронизация наличия Pleaser — PM» trig_01EV7Ts7L3kHjt3WJSdfpma7 (daily 11:47 Tallinn, cloud) checks the runs, fixes, reports.
 - 16.12 PM (~17:50Z, window 15:45-17:45Z): weekly team feedback (19:34 Tallinn) told the team to write a date to the client of #1899 - fully refunded, nothing to ship. teamFeedback nothingToShip():
   cancelled / refunded / no items left = not in the lists; a supplier date already in the order note is quoted; open tasks younger than 3 days are not mentioned; maxTokens 900 -> 4000. One-line
