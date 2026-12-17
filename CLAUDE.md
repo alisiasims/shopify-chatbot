@@ -625,3 +625,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 16.12 PM (~17:50Z, window 15:45-17:45Z): weekly team feedback (19:34 Tallinn) told the team to write a date to the client of #1899 - fully refunded, nothing to ship. teamFeedback nothingToShip():
   cancelled / refunded / no items left = not in the lists; a supplier date already in the order note is quoted; open tasks younger than 3 days are not mentioned; maxTokens 900 -> 4000. One-line
   correction to the team by announce.ts (2026-12-16-feedback-1899). No new client chats / calls / admin reports; 1 Deisi message in the window; Railway: restart noise only.
+- 17.12 PM (~21:45Z, the first run since 16.12 17:50Z, window 16.12 17:45Z - 17.12 21:35Z): (1) #1987 asked 16.12 21:09 to bring the shoes «tomorrow before 3pm»; Deisi promised «we'll check and let you know», the
+  task was seen only after 15:00 -> a task for TOMORROW before 15:00 gets one «⏰ Напоминание» at 10:00 of that day (tools.ts taskTomorrowMorning -> task_remind). Not yet seen live. (2) call cards said «язык et» for
+  Russian callers (studio and shop; main_language is only the start language) -> the language is named only when the summary says it. Calls: 2 shop (OK), chats: #1987, crash mat (OK). Team chat: 10 Deisi messages in 28 h,
+  none needless; no reports about Deisi. Railway: restart noise only.

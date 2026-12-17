@@ -63,13 +63,17 @@ export const wantsCallback = (summary: string) =>
   /\b(call(ed|ing)?[ -]?back|callback|return (the|their|his|her) call|call (him|her|them) (back|on|at))\b/i.test(summary);
 /** main_language is the agent's start language; the summary tells when the caller spoke another one. */
 export const spokenLanguage = (main: string, summary: string) =>
-  /\b(in|to|speaks?|spoke) Russian\b/i.test(summary) ? "ru" : /\b(in|to|speaks?|spoke) English\b/i.test(summary) ? "en" : main;
+  /\b(in|to|speaks?|spoke) Russian\b/i.test(summary) ? "ru" : /\b(in|to|speaks?|spoke) English\b/i.test(summary) ? "en"
+    // PM 17.12 (conv_4901ma1m, conv_4401ma2g: both callers spoke Russian, the cards said «язык et», the admins call back in the wrong language):
+    // «et» is only the start language of every call -> named only when the summary really says Estonian
+    : main === "et" && !/\bEstonian\b/i.test(summary) ? "" : main;
 
 /** The card text (Russian). title: «📞 Звонок в магазин» / «📞 Звонок в студию». */
 export async function callText(c: CallInfo, title = "📞 Звонок в магазин"): Promise<string> {
+  const lang = c.language ? spokenLanguage(c.language, c.summary || "") : "";
   const lines = [
     `${title}${c.startedAt ? ` · ${tallinnTime(c.startedAt)}` : ""}${c.durationSec ? ` · ${mmss(c.durationSec)}` : ""}`,
-    `Кто: ${c.caller || "номер скрыт"}${c.clientName ? ` · ${c.clientName}` : ""}${c.language ? ` · язык ${spokenLanguage(c.language, c.summary || "")}` : ""}`,
+    `Кто: ${c.caller || "номер скрыт"}${c.clientName ? ` · ${c.clientName}` : ""}${lang ? ` · язык ${lang}` : ""}`,
   ];
   if (c.summary) lines.push("", (await toRussian(c.summary.trim())).slice(0, 1500));
   if (c.actions?.length) lines.push("", `Дейси сделала: ${c.actions.join(", ")}`);

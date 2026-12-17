@@ -255,6 +255,8 @@ export function toolDefs(channel: Channel): ToolDef[] {
 }
 
 type Input = Record<string, unknown>;
+/** A task about something that happens tomorrow before the 15:00 shift list («завтра … до 15:00», «завтра в 13:00», «завтра утром»). */
+export const taskTomorrowMorning = (t: string) => /завтра(?!к)/i.test(t) && (/(^|\D)(0?[7-9]|1[0-4]):[0-5]\d/.test(t) || /до\s*15:00|утр(ом|а)\b|утром/i.test(t));
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : v == null ? "" : String(v));
 
 /** PM 24.11: supplier / partner letters of the last 10 days (Deisi's skip_email category=partner notes) that name a model code of these order items. */
@@ -722,6 +724,12 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       const task = await prisma.teamTask.create({ data: { text, sessionId: ctx.sessionId === "team" ? null : ctx.sessionId, by: "Дейси" } });
       const tgId = await notifyTeamId(`📝 Новая задача от Дейси: ${text}\n(готово — кнопка ниже или 👍 на это сообщение)`, undefined, [[{ text: "✅ Готово", callback_data: `td:${task.id}` }]]);
       if (tgId) await prisma.teamTask.update({ where: { id: task.id }, data: { tgMessageId: tgId } });
+      // PM 17.12 (#1987: «can I return the shoes tomorrow before 3pm?» came at 21:09, the shift list comes at 15:00 - the team saw it at 16:39, too late):
+      // something that happens TOMORROW before the 15:00 list -> one «⏰ Напоминание» in the morning of that day (teamOps.taskReminders, from 10:00)
+      if (taskTomorrowMorning(text)) {
+        const d = new Date(Date.now() + 864e5).toLocaleDateString("en-CA", { timeZone: "Europe/Tallinn" });
+        await prisma.setting.upsert({ where: { key: `task_remind:${task.id}` }, create: { key: `task_remind:${task.id}`, value: d }, update: { value: d } }).catch(() => null);
+      }
       return JSON.stringify({ ok: true, note: "Saved for the team (shift list at 15:00). Tell the client what happens next, without promising an exact time the team did not confirm." });
     }
     case "skip_email": {
