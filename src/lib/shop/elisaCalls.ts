@@ -51,10 +51,11 @@ export function parseXml(xml: string): Record<string, string> {
 
 function callTime(meta: Record<string, string>, base: string): string | null {
   const v = Object.entries(meta).find(([k]) => /start|begin|date|time/i.test(k))?.[1] || "";
-  const d = new Date(v.replace(" ", "T"));
-  if (!isNaN(+d)) return d.toISOString();
+  const d = v ? new Date(v.replace(" ", "T")) : null;
+  if (d && !isNaN(+d)) return d.toISOString();
   const b = base.match(/(20\d{2})[-_]?(\d{2})[-_]?(\d{2})[-_T]?(\d{2})?[-_:]?(\d{2})?[-_:]?(\d{2})?/);
-  return b ? new Date(`${b[1]}-${b[2]}-${b[3]}T${b[4] || "00"}:${b[5] || "00"}:${b[6] || "00"}Z`).toISOString() : null;
+  const d2 = b ? new Date(`${b[1]}-${b[2]}-${b[3]}T${b[4] || "00"}:${b[5] || "00"}:${b[6] || "00"}Z`) : null;
+  return d2 && !isNaN(+d2) ? d2.toISOString() : null;
 }
 
 async function withSftp<T>(fn: (c: import("ssh2-sftp-client")) => Promise<T>): Promise<T | null> {

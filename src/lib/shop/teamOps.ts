@@ -414,7 +414,7 @@ export function startTeamTimer() {
       // PM 17.12: once per slot, any minute of the hour - a deploy at 11:00-11:05 no longer loses the run
       if (((t.hour === 3 || t.hour === 11 || t.hour === 23) && (await once(`pleaser_sync:${t.date}:${t.hour}`))) || (await once("pleaser_sync_first:2026-12-17a"))) void import("./pleaserSync").then((m) => m.pleaserSync()).catch((e) => console.error("[pleaser-sync]", e));
       // owner 17.12: Elisa call recordings of the studio admins (SFTP) -> metadata, transcripts, reviews; hourly, once per hour slot
-      if (await once(`elisa_calls:${t.date}:${t.hour}:v2`)) void import("./elisaCalls").then(async (m) => { await m.syncElisaCalls(); await m.transcribeElisaCalls(8); }).catch((e) => console.error("[elisa-calls]", e));
+      if (await once(`elisa_calls:${t.date}:${t.hour}:v3`)) void import("./elisaCalls").then(async (m) => { await m.syncElisaCalls(); await m.transcribeElisaCalls(8); }).catch((e) => console.error("[elisa-calls]", e));
       // owner 24.11: one daily line-up of Deisi's phone calls and SMS conversations (shop -> team chat, studio -> studio admins), ~21:00 Tallinn
       { const now = tallinn(); if (now.hour === 21 && (await once(`report:phone_day:${now.date}`))) await phoneDaySend().catch((e) => console.error("[phone-day]", e)); }
     } catch (e) {
