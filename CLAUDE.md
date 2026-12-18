@@ -634,3 +634,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   -> Scribe transcript + Claude review (Тема / Итог / Продажа / Хорошо / Улучшить / Для Дейси). PM read: GET /api/inbox/calls?days=7&full=1 (log-read token).
   17.12 22:02Z first sync: 189 calls (mp3 + xml) stored, transcription off (no key). Weekly review: scheduled task «DEESSE: разбор звонков за неделю» trig_014MhRqnuWjksSuQ7BxpMEBN
   (Mon 10:13 Tallinn): Deisi's calls (both agents) + admins' recordings + Elisa weekly Excel (asked 17.12) -> Claude Doc + message to the owner.
+- 18.12 shop call conv_8601ma4t… (Estonian caller): «Tšau», then a short word came out as «Vene.» -> Deisi switched to Russian (the greeting says «Räägin ka
+  vene keeles»). language_detection description (version 8801…, already updated the same day) + prompt rule 12 (agtvrsn_4301ma559…): a single word that
+  only names a language is NOT a switch - ask once in both languages, switch on «yes» or a full sentence. Test test_8501ma5597… passed.
