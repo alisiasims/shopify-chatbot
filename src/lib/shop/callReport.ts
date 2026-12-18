@@ -17,7 +17,9 @@ const setting = async (key: string) => (await prisma.setting.findUnique({ where:
 
 /** ElevenLabs writes its call summary in English: the owner reads Russian. */
 export async function toRussian(text: string, kind: "summary" | "title" = "summary") {
-  if (!text.trim() || /[а-яё]/i.test(text) || !hasApiKey()) return text;
+  // PM 18.12 (studio card conv_6001ma4g: English summary that only QUOTED the Russian greeting was kept in English): translate unless mostly Cyrillic
+  const cyr = (text.match(/[а-яё]/gi) || []).length, lat = (text.match(/[a-z]/gi) || []).length;
+  if (!text.trim() || cyr >= lat || !hasApiKey()) return text;
   // PM 12.12 (shop admin 14:25 Tallinn «что это значит Silent user engagement»): the 21:00 phone summary showed ElevenLabs' ENGLISH call titles
   const system = kind === "title"
     ? "Translate this short title of a phone call / SMS into plain Russian for the shop team (2-6 words, what happened in the call, e.g. «Silent user engagement» -> «Звонивший молчал», «Courier notification» -> «Уведомление курьера»). Keep names, product names, order numbers. Answer with the translation only."
