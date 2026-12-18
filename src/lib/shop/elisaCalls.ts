@@ -137,12 +137,14 @@ The transcript is automatic (speakers S0/S1, Estonian or Russian, may be garbled
 Для Дейси: <a question / answer pattern Deisi should learn from this call, or «—»>
 Never copy phone numbers, e-mails or health details.`;
 
+const AUTH_ERR = /\b40[13]\b|missing the permission|unauthori[sz]ed|invalid_api_key/i;
 /** transcribe + review up to `max` calls per run (oldest first) */
 export async function transcribeElisaCalls(max = 8) {
   if (!process.env.ELEVENLABS_API_KEY) { console.log("[elisa-calls] transcription off: ELEVENLABS_API_KEY not set"); return { done: 0 }; }
   const rows = await prisma.setting.findMany({ where: { key: { startsWith: "elisa_call:" } } });
   const todo = rows.map((r) => ({ key: r.key, rec: JSON.parse(r.value) as Rec }))
-    .filter((x) => x.rec.mp3 && !x.rec.transcript && !x.rec.sttError)
+    // 18.12: a key without the speech_to_text permission marked all 191 calls as failed for good - errors of the KEY (401 / 403) are retried
+    .filter((x) => x.rec.mp3 && !x.rec.transcript && (!x.rec.sttError || AUTH_ERR.test(x.rec.sttError)))
     .sort((a, b) => String(a.rec.at).localeCompare(String(b.rec.at))).slice(0, max);
   if (!todo.length) return { done: 0 };
   let done = 0;
@@ -155,7 +157,12 @@ export async function transcribeElisaCalls(max = 8) {
         t.rec.review = (res?.content || []).map((b) => ("text" in b ? b.text : "")).join("").trim() || undefined;
         done++;
       } catch (e) {
-        t.rec.sttError = String((e as Error).message || e).slice(0, 200);
+        const msg = String((e as Error).message || e).slice(0, 200);
+        if (AUTH_ERR.test(msg)) {   // the key, not this call: stop the run, keep the call for the next one
+          console.error("[elisa-calls] stt key refused (check the ELEVENLABS_API_KEY permission Speech to Text):", msg.slice(0, 160));
+          break;
+        }
+        t.rec.sttError = msg;
         console.error("[elisa-calls] stt", t.rec.base, t.rec.sttError);
       }
       await prisma.setting.update({ where: { key: t.key }, data: { value: JSON.stringify(t.rec) } });
