@@ -64,8 +64,13 @@ export const endedRu = (e: string) => ENDED_RU.find(([re]) => re.test(e))?.[1] |
 export const wantsCallback = (summary: string) =>
   /\b(call(ed|ing)?[ -]?back|callback|return (the|their|his|her) call|call (him|her|them) (back|on|at))\b/i.test(summary);
 /** main_language is the agent's start language; the summary tells when the caller spoke another one. */
+// PM 18.12 (report Yuliia, conv_8601ma4t: «requested to switch the language to Russian» from a misheard word, the caller spoke only
+// Estonian -> the card said «язык ru»): a REQUEST to switch is not the spoken language; then the card names no language.
+const switchOnly = (s: string, lang: string) =>
+  new RegExp(`\\b(request|ask)\\w*[^.]{0,50}\\bto ${lang}\\b`, "i").test(s) && !new RegExp(`\\b(in|speaks?|spoke|continued in) ${lang}\\b`, "i").test(s);
 export const spokenLanguage = (main: string, summary: string) =>
-  /\b(in|to|speaks?|spoke) Russian\b/i.test(summary) ? "ru" : /\b(in|to|speaks?|spoke) English\b/i.test(summary) ? "en"
+  switchOnly(summary, "Russian") ? (main === "et" ? "" : main)
+  : /\b(in|to|speaks?|spoke) Russian\b/i.test(summary) ? "ru" : /\b(in|to|speaks?|spoke) English\b/i.test(summary) ? "en"
     // PM 17.12 (conv_4901ma1m, conv_4401ma2g: both callers spoke Russian, the cards said «язык et», the admins call back in the wrong language):
     // «et» is only the start language of every call -> named only when the summary really says Estonian
     : main === "et" && !/\bEstonian\b/i.test(summary) ? "" : main;
