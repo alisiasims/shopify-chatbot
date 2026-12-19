@@ -263,7 +263,8 @@ export async function phoneDigest(): Promise<{ shop: string; studio: string }> {
   const text = (line: string, name: string) => {
     const mine = list.filter((x) => x.line === line);
     // PM 15.12: «звонков 0 … авто-SMS: Уведомление курьера» next to «🌙 Итоги дня» told nobody anything -> no summary on a day with only automatic SMS
-    if (mine.every((x) => x.kind === "sms" && x.title.startsWith("авто-SMS"))) return "";
+    // PM 20.12: «звонков 0, SMS 0, голосовой чат 1 · открыли голосовой чат, без разговора» (19.12) - same: nothing to act on
+    if (mine.every((x) => (x.kind === "sms" && x.title.startsWith("авто-SMS")) || (x.kind === "web" && x.title.startsWith("открыли голосовой чат")))) return "";
     const calls = mine.filter((x) => x.kind === "call"), sms = mine.filter((x) => x.kind === "sms"), web = mine.filter((x) => x.kind === "web");
     const hm = (iso: string) => new Date(iso).toLocaleTimeString("ru-RU", { timeZone: "Europe/Tallinn", hour: "2-digit", minute: "2-digit" });
     return [`📊 Телефон Дейси за сегодня (${name}): звонков ${calls.length}, SMS-переписок ${sms.length}${web.length ? `, голосовой чат на сайте ${web.length}` : ""}`,
