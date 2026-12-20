@@ -30,27 +30,19 @@ const GREETING = {
   shop: (n: string) => `Tere, ${n}! Desse pood, virtuaalne assistent Deisi. Kuidas saan aidata? Räägin ka vene keeles.`,
   // owner 27.11: short greeting (callers talk over a long one and speech recognition mishears them)
   // owner 01.12: callers hung up during the long Estonian greeting -> short and in both languages; a Cyrillic name -> Russian only
-  studio: (n: string) => /[\u0400-\u04FF]/.test(n) ? `Здравствуйте, ${n}! Дэсс студио, ИИ-ассистент Дейси.` : `Tere, ${n}! Здравствуйте! Desse stuudio, AI-assistent Deisi.`,
+  studio: (n: string) => /[\u0400-\u04FF]/.test(n) ? `Здравствуйте, ${n}! Дэсс студио.` : `Tere, ${n}! Здравствуйте! Desse stuudio.`,
 };
 
 // owner 10.12 (about half of the studio callers hung up during the greeting; «Дейси должна быть эффективнее админа»): a known studio
 // client is greeted in HER language (contact label Язык: RU / ET) and, when she has a class within 48 h, Deisi names it right away -
 // the caller hears in the first seconds that Deisi already knows her and her booking.
 type Next = { title?: string; start?: string } | null | undefined;
-const titleCase = (t: string) => t.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_m, a: string, b: string) => a + b.toUpperCase());
-function whenSaid(iso: string, lang: "ru" | "et") {
-  const d = new Date(iso);
-  const day = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: "Europe/Tallinn" });
-  const today = day(new Date()), tomorrow = day(new Date(Date.now() + 864e5)), dd = day(d);
-  const hm = d.toLocaleTimeString("ru-RU", { timeZone: "Europe/Tallinn", hour: "2-digit", minute: "2-digit" });
-  if (lang === "ru") return `${dd === today ? "сегодня" : dd === tomorrow ? "завтра" : "послезавтра"} в ${hm}`;
-  return `${dd === today ? "täna" : dd === tomorrow ? "homme" : "ülehomme"} kell ${hm}`;
-}
-function studioGreeting(n: string, lang: string, next: Next) {
+function studioGreeting(n: string, lang: string, _next: Next) {
+  // owner 20.12 («согласна»): callers hung up in the first seconds -> the first message is only a short hello; Deisi introduces
+  // herself and names the known caller's booking (caller_info) in her FIRST ANSWER, not in the greeting.
   const l: "ru" | "et" | "" = lang === "ru" || lang === "et" ? lang : /[\u0400-\u04FF]/.test(n) ? "ru" : "";
-  const cls = next?.title && next?.start ? titleCase(next.title) : "";
-  if (l === "ru") return cls ? `Здравствуйте, ${n}! Дэсс студио, ИИ-ассистент Дейси. Вижу Вашу запись: ${cls}, ${whenSaid(next!.start!, "ru")}. Вы по ней звоните?` : `Здравствуйте, ${n}! Дэсс студио, ИИ-ассистент Дейси. Чем могу помочь?`;
-  if (l === "et") return cls ? `Tere, ${n}! Desse stuudio, AI-assistent Deisi. Näen Teie broneeringut: ${cls}, ${whenSaid(next!.start!, "et")}. Kas helistate selle pärast?` : `Tere, ${n}! Desse stuudio, AI-assistent Deisi. Kuidas saan aidata?`;
+  if (l === "ru") return `Здравствуйте, ${n}! Дэсс студио.`;
+  if (l === "et") return `Tere, ${n}! Desse stuudio.`;
   return GREETING.studio(n);
 }
 

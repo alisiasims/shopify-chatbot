@@ -646,3 +646,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   add_team_task card at 13:32, no team reaction and no reminder for 2 h+. A task that says «сегодня» now gets one «⏰ Напоминание» 90 min later if still open
   (task_remind value = ISO time; a missed same-day reminder is dropped next day); one-off fix:remind_sunday_visit_2026-12-20 reminds that task now. Web chat (ET size,
   GALA-01 + straps cart) correct; no admin reports; Railway SUCCESS.
+- 20.12 STUDIO PHONE GREETING SHORT (owner «согласна»; 4 of 10 studio callers hung up in the first seconds, the Elisa forward clips the start): first message
+  «Tere, Desse stuudio! Здравствуйте!» (agent agtvrsn_0801ma9x7…), known caller (voice/init) only «Здравствуйте, <имя>! Дэсс студио.» / «Tere, <name>! Desse stuudio.».
+  Deisi introduces herself (virtual assistant) and names a known caller's booking (caller_info) in her FIRST ANSWER, once.
