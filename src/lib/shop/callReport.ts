@@ -22,7 +22,7 @@ export async function toRussian(text: string, kind: "summary" | "title" = "summa
   if (!text.trim() || cyr >= lat || !hasApiKey()) return text;
   // PM 12.12 (shop admin 14:25 Tallinn «что это значит Silent user engagement»): the 21:00 phone summary showed ElevenLabs' ENGLISH call titles
   const system = kind === "title"
-    ? "Translate this short title of a phone call / SMS into plain Russian for the shop team (2-6 words, what happened in the call, e.g. «Silent user engagement» -> «Звонивший молчал», «Courier notification» -> «Уведомление курьера»). Keep names, product names, order numbers. Answer with the translation only."
+    ? "Translate this short title of a phone call / SMS into plain Russian for the shop team (2-6 words, what happened in the call, e.g. «Silent user engagement» -> «Звонивший молчал», «Courier notification» -> «Уведомление курьера»). Keep names, product names, order numbers. Answer with ONE line: the translation only, no comments, no second try."
     : "Translate the phone call summary into natural, short Russian for the shop team. Keep names, numbers, product names, order numbers. Answer with the translation only.";
   const res = await callClaude({
     system,
@@ -30,7 +30,21 @@ export async function toRussian(text: string, kind: "summary" | "title" = "summa
     model: "claude-haiku-5-5", maxTokens: kind === "title" ? 100 : 800, temperature: 0,
   }).catch(() => null);
   const out = res?.content.filter((b): b is Extract<ContentBlock, { type: "text" }> => b.type === "text").map((b) => b.text).join("").trim();
-  return out || text;
+  return cleanTranslation(out || "", text, kind);
+}
+
+/** PM 20.12 (shop 21:00 phone summary showed «Wait, that's too long for 2-6 words…» = the model's own self-correction):
+ *  keep only the translation - first line for a title, drop English meta lines; fall back to the original. */
+export function cleanTranslation(out: string, original: string, kind: "summary" | "title") {
+  const meta = /^\s*(wait\b|note\b|actually\b|hmm\b|let me\b|i should\b|i'll\b|okay,? |ok,? |translation:)/i;
+  const isRu = (t: string) => (t.match(/[а-яё]/gi) || []).length > (t.match(/[a-z]/gi) || []).length;
+  const lines = out.split(/\n+/).map((l) => l.trim()).filter((l) => l && !meta.test(l) && isRu(l));
+  if (!lines.length) return original;
+  if (kind === "title") {
+    const t = lines[0].replace(/^[«"'“]+|[»"'”]+$/g, "").replace(/\s*\(.*$/, "").trim();
+    return t && t.length <= 60 ? t : original;
+  }
+  return lines.join("\n");
 }
 
 export const postCallWebhookOn = () => !!process.env.ELEVENLABS_WEBHOOK_SECRET;

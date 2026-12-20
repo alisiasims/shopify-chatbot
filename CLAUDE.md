@@ -652,3 +652,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 20.12 PM (~15:45Z, window 13:45-15:45Z): a SILENT shop call (conv_1301maa0, 49 s, the agent ended it) got a full «📞 Звонок» card although the same number called back 2 min
   later with a real talk (Sunday showroom visit -> task + call card). postcall: a call up to 90 s whose summary says the caller stayed silent = like a hang-up (waits 5 min,
   dropped on a call-back; card text «клиент молчал на линии»). Before 3 Deisi messages for one client -> after 2. No admin reports; Meta OK; studio window clean.
+- 20.12 PM (~19:50Z, window 17:45-19:45Z): the 21:00 shop phone summary showed the translator's own English self-correction («Wait, that's too long for 2-6 words…» /
+  «Wait, I should give a clean translation…») under two call titles. callReport cleanTranslation(): only Russian lines, no meta lines, a title = first line <= 60 chars,
+  else the original; title prompt «ONE line». No admin reports; calls 0 in the window; studio clean; Meta 5 accounts ACTIVE, shop campaign spending.
