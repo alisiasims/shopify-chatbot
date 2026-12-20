@@ -649,3 +649,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 20.12 STUDIO PHONE GREETING SHORT (owner «согласна»; 4 of 10 studio callers hung up in the first seconds, the Elisa forward clips the start): first message
   «Tere, Desse stuudio! Здравствуйте!» (agent agtvrsn_0801ma9x7…), known caller (voice/init) only «Здравствуйте, <имя>! Дэсс студио.» / «Tere, <name>! Desse stuudio.».
   Deisi introduces herself (virtual assistant) and names a known caller's booking (caller_info) in her FIRST ANSWER, once.
+- 20.12 PM (~15:45Z, window 13:45-15:45Z): a SILENT shop call (conv_1301maa0, 49 s, the agent ended it) got a full «📞 Звонок» card although the same number called back 2 min
+  later with a real talk (Sunday showroom visit -> task + call card). postcall: a call up to 90 s whose summary says the caller stayed silent = like a hang-up (waits 5 min,
+  dropped on a call-back; card text «клиент молчал на линии»). Before 3 Deisi messages for one client -> after 2. No admin reports; Meta OK; studio window clean.

@@ -69,7 +69,10 @@ export async function POST(req: Request) {
   // «Deisi introduced herself» - nobody called back): a short phone call where the caller said nothing = a lost caller -> «перезвоните»
   const sumAll = String(d.analysis?.transcript_summary || "");
   const callerSpoke = /\b(user|caller|client|customer|she|he)\b[^.]{0,80}\b(ask|want|request|said|inquir|need|tri|call(ed)? (to|about)|book|change)/i.test(sumAll);
-  const hungUpEarly = !isSms && (Number(md.call_duration_secs) || 0) <= 20 && !callerSpoke;
+  // PM 20.12 (shop conv_1301maa0, 49 s): the caller stayed silent, the agent ended the call, the same number called back 2 min later with
+  // a real talk -> a full «📞 Звонок» card nobody needed. A silent call (up to 90 s) is handled like a hang-up: waits 5 min, dropped on a call-back.
+  const silentCall = /\b(remained|was|stayed|kept) (silent|unresponsive)|\bdid(n't| not) (respond|speak|say anything|answer)|\bno (response|input|reply) (from|was)|\b(prolonged|continued|extended) silence|\bsilence (from|of) the (user|caller)/i.test(sumAll);
+  const hungUpEarly = !isSms && ((Number(md.call_duration_secs) || 0) <= 20 && !callerSpoke || (Number(md.call_duration_secs) || 0) <= 90 && silentCall);
   // PM 02.12 (shop SMS conv_7701m8vk): a courier's automatic «pickup request created» SMS came to Deisi's number -> a team card nobody needs.
   // An automated / system SMS (by the summary; the webhook has no transcript) -> only the daily-summary line, no card.
   const autoSms = (isSms && /\b(automat\w*|system (message|notification)|not a (customer|client)|no customer (query|request)|verification code|one-time code|courier (service )?notification|delivery notification|marketing|advert)/i.test(sumAll)
@@ -80,7 +83,9 @@ export async function POST(req: Request) {
   // conversation -> a «💬 SMS» card next to the call card. A reply within 60 min after send_caller_sms to that number = part of the call.
   const askedAt = isSms && caller ? (await prisma.setting.findUnique({ where: { key: `sms_asked:${caller}` } }).catch(() => null))?.value : null;
   const smsReply = !!askedAt && Date.now() - new Date(askedAt).getTime() < 60 * 60_000;
-  const hangNote = "Разговора не было — клиент положил трубку сразу после приветствия Дейси. Перезвоните, пожалуйста.";
+  const hangNote = silentCall && (Number(md.call_duration_secs) || 0) > 20
+    ? "Разговора не было — клиент молчал на линии, Дейси закончила звонок. Перезвоните, пожалуйста."
+    : "Разговора не было — клиент положил трубку сразу после приветствия Дейси. Перезвоните, пожалуйста.";
   if (d.agent_id === WEB_AGENT) {
     // a visitor who opened the voice chat and said nothing (0-2 s) -> only a line in the daily summary, no card
     // the webhook excludes the transcript (17.11), so «she spoke» = a real summary or a call of 5+ s
