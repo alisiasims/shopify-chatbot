@@ -639,3 +639,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   only names a language is NOT a switch - ask once in both languages, switch on «yes» or a full sentence. Test test_8501ma5597… passed.
 - 19.12 PM (~23:15Z): the 21:00 studio phone digest was only «голосовой чат 1 · открыли голосовой чат, без разговора» -> phoneDigest skips a day whose entries are all
   empty website voice sessions / auto-SMS (b83e7f4). No admin reports; shop 19.12: 1 web chat, 0 handoffs; calls 0.
+- 20.12 PM (~07:50Z, window 19.12 23:10Z - 20.12 07:45Z): web chat cmxu6y5a (19.12 09:04) - text + photo came as two posts a second apart and each got its own answer
+  (two different shorts products, different stock). /api/widget/chat drops a reply when a newer visitor message arrived meanwhile (its own request answers with the full
+  history; log «[widget] newer visitor message, reply dropped»). No new shop chats / calls / admin reports in the window; Railway SUCCESS e6fd1c1.

@@ -113,6 +113,16 @@ export async function POST(request: Request) {
     await ensureDefaultPrompts().catch(() => {});
     const persona = await prisma.systemPrompt.findUnique({ where: { name: SHOP_PERSONA_NAME } });
     const reply = await runAgent({ ...session, systemPrompt: persona ? { name: persona.name, content: persona.content } : null }, files);
+    // PM 20.12 (web chat cmxu6y5a, 19.12): text + photo came as two posts a second apart, both got their own (different) answer.
+    // A newer visitor message means its own request answers with the whole history: drop this reply.
+    const newer = await prisma.message.findFirst({
+      where: { sessionId: session.id, role: "user", createdAt: { gt: userRow.createdAt }, id: { not: userRow.id } },
+      select: { id: true },
+    });
+    if (newer) {
+      console.log("[widget] newer visitor message, reply dropped", session.id.slice(0, 8));
+      return json(request, { sessionId: session.id, messages: [view(userRow)] });
+    }
     const spam = Boolean(reply.meta.skip) || /^SKIP\b/.test(reply.text.trim());
     const replyRow = await prisma.message.create({
       data: { sessionId: session.id, role: "assistant", content: spam ? "SKIP" : reply.text, meta: reply.meta },
