@@ -135,7 +135,36 @@ The transcript is automatic (speakers S0/S1, Estonian or Russian, may be garbled
 Хорошо: <1 short line, or «—»>
 Улучшить: <1-2 concrete points for the admin, or «—»>
 Для Дейси: <a question / answer pattern Deisi should learn from this call, or «—»>
+Обещание: <what the STUDIO promised the caller to do later (call back, check and tell, send a link / invoice / info) and by when, in one line; «—» if nothing was promised or it was done in the call>
 Never copy phone numbers, e-mails or health details.`;
+
+/** owner 20.12 (call review: 21 calls with «перезвоню / уточню и сообщу», one kept nobody's word and the client asked for a refund):
+ *  a promise from a FRESH call (< 36 h) becomes a card in the studio admins' «Нужен ответ» with the client's number (the studio adds her name) */
+function callStartMs(meta: Record<string, string>): number {
+  const m = String(meta["verbacdr.start_time"] || "").match(/^(\d{4})\.(\d{2})\.(\d{2}) (\d{2}):(\d{2})/);
+  if (!m) return 0;
+  const local = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
+  const tzh = Number(new Date(local).toLocaleString("en-GB", { timeZone: "Europe/Tallinn", hour: "2-digit", hour12: false })) - new Date(local).getUTCHours();
+  return local - (((tzh % 24) + 24) % 24) * 3600e3;
+}
+async function promiseCard(rec: Rec) {
+  const prom = (String(rec.review || "").match(/^Обещание:\s*(.+)$/m) || [])[1]?.trim() || "";
+  if (!prom || /^[—–-]/.test(prom) || /^нет\b/i.test(prom)) return;
+  const at = callStartMs(rec.meta || {});
+  if (!at || Date.now() - at > 36 * 3600e3) return;
+  const m = rec.meta || {};
+  const ext = [m["verbacdr.source_caller_id"], m["verbacdr.destination_caller_id"]].find((x) => /^\+?\d{7,}$/.test(String(x || ""))) || "";
+  const line = /^\d{3}$/.test(String(m["verbacdr.source_caller_id"] || "")) ? m["verbacdr.source_caller_id"] : String(m["verbacdr.destination_name"] || "").match(/(60\d)/)?.[1] || "";
+  const when = new Date(at).toLocaleString("ru-RU", { timeZone: "Europe/Tallinn", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+  const topic = (String(rec.review || "").match(/^Тема:\s*(.+)$/m) || [])[1] || "";
+  const text = `🔁 Обещание клиенту из звонка ${when}${line ? " (линия " + line + ")" : ""}\nКто: ${ext.startsWith("+") ? ext : ext ? "+" + ext : "номер не определён"}\nТема: ${topic.slice(0, 200)}\nОбещали: ${prom.slice(0, 300)}\nСделать: выполнить обещание и ответить здесь «сделано».`;
+  const res = await fetch("https://www.deessestudio.ee/_functions/phonestudio", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-voice-secret": process.env.STUDIO_PHONE_SECRET || "" },
+    body: JSON.stringify({ tool: "admin_promise", text }),
+  }).catch(() => null);
+  console.log("[elisa-calls] promise card", rec.base.slice(-30), res?.status || "fail");
+}
 
 const AUTH_ERR = /\b40[13]\b|missing the permission|unauthori[sz]ed|invalid_api_key/i;
 /** transcribe + review up to `max` calls per run (oldest first) */
@@ -155,6 +184,7 @@ export async function transcribeElisaCalls(max = 8) {
         t.rec.transcript = await scribe(audio, t.rec.mp3!.split("/").pop() || "call.mp3");
         const res = await callClaude({ system: REVIEW, messages: [{ role: "user", content: t.rec.transcript.slice(0, 12000) }], model: "claude-sonnet-5-5", maxTokens: 700, temperature: 0 }).catch(() => null);
         t.rec.review = (res?.content || []).map((b) => ("text" in b ? b.text : "")).join("").trim() || undefined;
+        await promiseCard(t.rec).catch((e) => console.error("[elisa-calls] promise card", e));
         done++;
       } catch (e) {
         const msg = String((e as Error).message || e).slice(0, 200);
