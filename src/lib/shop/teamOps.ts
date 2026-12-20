@@ -294,9 +294,11 @@ export async function remindWaiting() {
 async function taskReminders(today: string) {
   const rows = await prisma.setting.findMany({ where: { key: { startsWith: "task_remind:" } } });
   for (const r of rows) {
-    if (r.value > today) continue;
+    // PM 20.12: a value with a time (ISO, same-day tasks) is due from that moment, a plain date from 10:00 of that day
+    if (r.value.includes("T") ? new Date(r.value).getTime() > Date.now() : r.value > today) continue;
     const id = r.key.slice("task_remind:".length);
     await prisma.setting.delete({ where: { key: r.key } }).catch(() => null);
+    if (r.value.includes("T") && new Date(r.value).toLocaleDateString("en-CA", { timeZone: "Europe/Tallinn" }) < today) continue;   // a same-day reminder that missed its day = stale, dropped
     const task = await prisma.teamTask.findUnique({ where: { id } });
     if (task?.status === "open") await notifyTeam(`⏰ Напоминание (просили ${task.by ? task.by + ", " : ""}${task.createdAt.toLocaleDateString("ru-RU", { timeZone: "Europe/Tallinn", day: "2-digit", month: "2-digit" })}): ${task.text}`);
   }
@@ -387,6 +389,12 @@ export function startTeamTimer() {
         // the same answer left her task 6 open (numbering bug): she asked to close 1-6 = every open task older than the QUEEN one
         if (q) { const r = await prisma.teamTask.updateMany({ where: { status: "open", createdAt: { lt: q.createdAt } }, data: { status: "done", doneAt: new Date(), doneBy: "Юлия (закрой 1-6, 04.12)" } }); console.log("[team] closed left task", r.count); }
         console.log("[team] queen reminder", Boolean(q));
+      }
+      // PM 20.12: the open showroom-visit task of 20.12 13:32 Tallinn (client wants to come TODAY 19-20, Sunday = no shift list) gets its reminder now
+      if (await once("fix:remind_sunday_visit_2026-12-20")) {
+        const v = await prisma.teamTask.findFirst({ where: { status: "open", createdAt: { gte: new Date("2026-12-20T11:30:00Z"), lte: new Date("2026-12-20T11:35:00Z") } } });
+        if (v) await prisma.setting.upsert({ where: { key: `task_remind:${v.id}` }, create: { key: `task_remind:${v.id}`, value: new Date().toISOString() }, update: { value: new Date().toISOString() } });
+        console.log("[team] sunday visit reminder", Boolean(v));
       }
       if (t.hour >= 10 && t.hour < 20) await taskReminders(t.date).catch((e) => console.error("[team] task reminders", e));   // PM 04.12 (Юлия «напомни через неделю о 7м пункте»)
       await import("./callReport").then((m) => m.missedCalls()).catch((e) => console.error("[missed-call]", e));   // PM 21.11

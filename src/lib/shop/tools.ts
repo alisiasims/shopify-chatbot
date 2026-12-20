@@ -256,6 +256,9 @@ export function toolDefs(channel: Channel): ToolDef[] {
 
 type Input = Record<string, unknown>;
 /** A task about something that happens tomorrow before the 15:00 shift list («завтра … до 15:00», «завтра в 13:00», «завтра утром»). */
+/** PM 20.12 (call 20.12 13:30: a showroom visit TODAY 19-20 on a Sunday sat 2 h+ with no reminder - no shift list on Sundays):
+ *  a task for TODAY -> one «⏰ Напоминание» 90 min later if it is still open. */
+export const taskToday = (t: string) => /сегодня/i.test(t) && !/завтра/i.test(t);
 export const taskTomorrowMorning = (t: string) => /завтра(?!к)/i.test(t) && (/(^|\D)(0?[7-9]|1[0-4]):[0-5]\d/.test(t) || /до\s*15:00|утр(ом|а)\b|утром/i.test(t));
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : v == null ? "" : String(v));
 
@@ -729,6 +732,9 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       if (taskTomorrowMorning(text)) {
         const d = new Date(Date.now() + 864e5).toLocaleDateString("en-CA", { timeZone: "Europe/Tallinn" });
         await prisma.setting.upsert({ where: { key: `task_remind:${task.id}` }, create: { key: `task_remind:${task.id}`, value: d }, update: { value: d } }).catch(() => null);
+      } else if (taskToday(text)) {
+        const at = new Date(Date.now() + 90 * 6e4).toISOString();
+        await prisma.setting.upsert({ where: { key: `task_remind:${task.id}` }, create: { key: `task_remind:${task.id}`, value: at }, update: { value: at } }).catch(() => null);
       }
       return JSON.stringify({ ok: true, note: "Saved for the team (shift list at 15:00). Tell the client what happens next, without promising an exact time the team did not confirm." });
     }

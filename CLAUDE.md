@@ -642,3 +642,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 20.12 PM (~07:50Z, window 19.12 23:10Z - 20.12 07:45Z): web chat cmxu6y5a (19.12 09:04) - text + photo came as two posts a second apart and each got its own answer
   (two different shorts products, different stock). /api/widget/chat drops a reply when a newer visitor message arrived meanwhile (its own request answers with the full
   history; log «[widget] newer visitor message, reply dropped»). No new shop chats / calls / admin reports in the window; Railway SUCCESS e6fd1c1.
+- 20.12 PM (~13:50Z, window 11:45-13:45Z): call 13:30 Tallinn - a client wants to see an item in the showroom TODAY 19-20 (Sunday = by appointment, no shift list) ->
+  add_team_task card at 13:32, no team reaction and no reminder for 2 h+. A task that says «сегодня» now gets one «⏰ Напоминание» 90 min later if still open
+  (task_remind value = ISO time; a missed same-day reminder is dropped next day); one-off fix:remind_sunday_visit_2026-12-20 reminds that task now. Web chat (ET size,
+  GALA-01 + straps cart) correct; no admin reports; Railway SUCCESS.
