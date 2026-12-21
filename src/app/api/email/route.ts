@@ -104,11 +104,15 @@ export async function POST(request: Request) {
     // the quoted letter was cut, so Deisi guessed the item / shade / price in the draft. New chat -> keep our quoted letter as context.
     const hadAnswer = await prisma.message.count({ where: { sessionId: session.id, role: "assistant" } });
     const quote = hadAnswer ? "" : ourQuotedLetter(String(b.text || ""));
+    // PM 21.12 (cmxxh6wsn): the client answered our Gmail letter «… kaitsed» with «I'd buy that last pair», the thread had no quote, and Deisi
+    // told the team «модель не знаю» - while the same e-mail had asked about that exact item in the site chat 3 h before. A NEW e-mail chat
+    // without our quoted letter gets the client's other chats of the last 14 days (same e-mail) as context.
+    const earlier = hadAnswer || quote ? "" : await otherChatsOf(fromEmail, session.id);
     await prisma.message.create({
       data: {
         sessionId: session.id,
         role: "user",
-        content: `Subject: ${subject}\nFrom: ${b.fromName ? `${b.fromName} ` : ""}<${fromEmail}>\n\n${text}${quote ? `\n\n[Our earlier letter that the client quoted - context only, written by our team:]\n${quote}` : ""}`,
+        content: `Subject: ${subject}\nFrom: ${b.fromName ? `${b.fromName} ` : ""}<${fromEmail}>\n\n${text}${quote ? `\n\n[Our earlier letter that the client quoted - context only, written by our team:]\n${quote}` : ""}${earlier ? `\n\n[The same client's other recent chats with us (same e-mail) - context only, the item she means may be here:]\n${earlier}` : ""}`,
         meta: { gmailMessageId: messageId },
         ...(okFiles.length ? { attachments: okFiles.map((f) => ({ name: f.name, type: f.type, size: f.size })) } : {}),
       },
@@ -127,6 +131,19 @@ export async function POST(request: Request) {
     console.error("[email]", e);
     return NextResponse.json({ error: "failed" }, { status: 500 });
   }
+}
+
+async function otherChatsOf(email: string, exceptId: string): Promise<string> {
+  if (!email) return "";
+  const since = new Date(Date.now() - 14 * 864e5);
+  const chats = await prisma.chatSession.findMany({
+    where: { customerEmail: email, id: { not: exceptId }, updatedAt: { gte: since }, OR: [{ topic: null }, { topic: { not: "spam" } }] },
+    orderBy: { updatedAt: "desc" }, take: 2,
+    include: { messages: { orderBy: { createdAt: "desc" }, take: 8, select: { role: true, content: true, createdAt: true } } },
+  }).catch(() => []);
+  return chats.map((c) => `-- ${c.channel} chat ${c.updatedAt.toISOString().slice(0, 10)}:\n` + c.messages.reverse()
+    .filter((m) => m.content && m.content !== "SKIP")
+    .map((m) => `${m.role === "user" ? "CLIENT" : "US"}: ${m.content.replace(/\s+/g, " ").slice(0, 300)}`).join("\n")).join("\n").slice(0, 2500);
 }
 
 const INVOICE_RE = /\b(arve|invoice|счёт|счет|lasku|faktura|rechnung|arved)\b/i;
