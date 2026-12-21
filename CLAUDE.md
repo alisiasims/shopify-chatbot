@@ -655,3 +655,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 20.12 PM (~19:50Z, window 17:45-19:45Z): the 21:00 shop phone summary showed the translator's own English self-correction («Wait, that's too long for 2-6 words…» /
   «Wait, I should give a clean translation…») under two call titles. callReport cleanTranslation(): only Russian lines, no meta lines, a title = first line <= 60 chars,
   else the original; title prompt «ONE line». No admin reports; calls 0 in the window; studio clean; Meta 5 accounts ACTIVE, shop campaign spending.
+- 21.12 PM (~13:50Z, window 11:45-13:45Z): the 15:00 shift list (21.12) showed two Sunday 20.12 showroom-visit tasks as «хочет сегодня (воскресенье)» -> shiftList: «сегодня / завтра»
+  in a task from an earlier day is written as its date, and a past one gets «⌛ … — дата прошла? уточните, актуально ли» (117a78c). Web chat (ET, sold-out protectors size 36): ask_team once,
+  e-mail saved - OK. No admin reports; calls 0 in the window (2 courier SMS earlier, no card).
