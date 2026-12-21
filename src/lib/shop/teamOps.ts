@@ -166,7 +166,19 @@ export async function shiftList() {
   if (people.length) lines.push("🙋 Ждут ответа человека:\n" + people.map((h, i) => `${String.fromCharCode(65 + (i % 26))}. ${/^🔴/.test(h.summary) ? "🔴 СРОЧНО · " : ""}${who(h.session)} · ${CHANNEL_RU[h.channel] ?? h.channel} · ждёт ${ago(h.createdAt)}\n  ${h.summary.replace(/^🔴\s*/, "").slice(0, 160)}`).join("\n"));
   if (ship.length) lines.push("📦 Оплачены, отправить:\n" + ship.map((s) => `• ${s}`).join("\n"));
   if (held.length) lines.push("⏳ Ждут поставку / согласовано с клиентом:\n" + held.map((s) => `• ${s} — ${holds[s.split(" · ")[0]]}`).join("\n"));
-  if (tasks.length) lines.push("📝 Задачи:\n" + tasks.map((t, i) => `${i + 1}. ${t.text}${t.by ? ` (${t.by})` : ""} · открыта ${ago(t.createdAt)} назад`).join("\n") );
+  // PM 21.12: the 21.12 shift list showed two Sunday 20.12 visit tasks as «хочет сегодня (воскресенье)» - a «сегодня / завтра» of an older task
+  // is now written as its real date, with a hint to check that it is still current.
+  const tlnYmd = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Tallinn" });
+  const dm = (d: Date) => d.toLocaleDateString("ru-RU", { timeZone: "Europe/Tallinn", day: "2-digit", month: "2-digit" });
+  const taskText = (t: { text: string; createdAt: Date }) => {
+    const c = new Date(t.createdAt);
+    if (tlnYmd(c) === tlnYmd(new Date()) || !/(^|[^а-яё])(сегодня|завтра)(?![а-яё])/i.test(t.text)) return t.text;
+    const next = new Date(c.getTime() + 86400e3);
+    const txt = t.text.replace(/(^|[^а-яё])сегодня(?![а-яё])/gi, `$1${dm(c)}`).replace(/(^|[^а-яё])завтра(?![а-яё])/gi, `$1${dm(next)}`);
+    const past = /(^|[^а-яё])сегодня(?![а-яё])/i.test(t.text) || tlnYmd(next) < tlnYmd(new Date());
+    return past ? `⌛ ${txt} — дата прошла? уточните, актуально ли` : txt;
+  };
+  if (tasks.length) lines.push("📝 Задачи:\n" + tasks.map((t, i) => `${i + 1}. ${taskText(t)}${t.by ? ` (${t.by})` : ""} · открыта ${ago(t.createdAt)} назад`).join("\n") );
   if (drafts.length) lines.push("🔁 Фоллоу-апы, отправьте сами:\n" + drafts.map((f) => `• ${who(f.session)}: ${f.text.slice(0, 100)}`).join("\n"));
   if (unpaid.length) lines.push("🧾 Заказы Дейси не оплачены:\n" + unpaid.map((s) => `• ${s}`).join("\n"));
   // PM 15.12: a partner we already talk to wrote at night «our trainer comes tomorrow, until when can she come?» - the silent 05:39 card was the
