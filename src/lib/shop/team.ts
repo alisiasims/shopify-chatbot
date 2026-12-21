@@ -23,7 +23,7 @@ const TEAM_TOOLS: ToolDef[] = [
   {
     name: "order_lookup",
     description:
-      "Shopify orders AND draft orders (unpaid invoices). order_number = an order number (1234 or #1234), a draft number (#D516), the buyer's e-mail, or the buyer's name. Returns status, payment, delivery, tracking, items, buyer; for a draft: whether the invoice was sent, whether it is paid and which order it became.",
+      "Shopify orders AND draft orders (unpaid invoices). order_number = an order number (1234 or #1234), a draft number (#D516), the buyer's e-mail, or the buyer's name. Returns status, payment, delivery, tracking, items, buyer, the order phone and the delivery phone (team only - compare numbers digit by digit); for a draft: whether the invoice was sent, whether it is paid and which order it became.",
     input_schema: { type: "object", properties: { order_number: { type: "string" } }, required: ["order_number"] },
   },
   {

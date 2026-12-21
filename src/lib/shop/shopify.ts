@@ -321,6 +321,26 @@ export async function ordersByEmail(email: string) {
 }
 
 /** Order by number for the team chat (team members are trusted: no e-mail check), with the buyer's e-mail. */
+/**
+ * PM 21.12 (#2050, Yuliia «проверь, она указала верно номер в заказе»): the team tool had no phone of the order, Deisi said «мне не видно».
+ * The order / delivery phone for the TEAM only (never shown to clients). A separate query, so a refused field never breaks order_lookup.
+ */
+async function teamPhones(names: string[]): Promise<Map<string, { phone: string | null; delivery_phone: string | null }>> {
+  const m = new Map<string, { phone: string | null; delivery_phone: string | null }>();
+  if (!names.length) return m;
+  try {
+    const q = names.map((n) => `name:${n.replace(/[^0-9A-Za-z#-]/g, "")}`).join(" OR ");
+    const d = await admin<{ orders: { nodes: { name: string; phone: string | null; shippingAddress: { phone: string | null } | null }[] } }>(
+      `query($q: String!) { orders(first: 10, query: $q) { nodes { name phone shippingAddress { phone } } } }`,
+      { q },
+    );
+    for (const x of d.orders.nodes) m.set(x.name, { phone: x.phone ?? null, delivery_phone: x.shippingAddress?.phone ?? null });
+  } catch (e) {
+    console.error("[team] order phones", String(e).slice(0, 200));
+  }
+  return m;
+}
+
 export async function orderForTeam(number: string) {
   const n = number.replace(/[^0-9A-Za-z-]/g, "");
   const data = await admin<{ orders: { nodes: (OrderNode & { customer: { displayName: string } | null; totalPriceSet: { shopMoney: { amount: string } } })[] } }>(
@@ -328,7 +348,9 @@ export async function orderForTeam(number: string) {
     { q: `name:#${n} OR name:${n}` },
   );
   const o = data.orders.nodes.find((x) => x.name.replace("#", "") === n.replace("#", ""));
-  return o ? { ...view(o), email: o.email, customer: o.customer?.displayName ?? null, total: `${Number(o.totalPriceSet.shopMoney.amount).toFixed(2)} EUR` } : null;
+  if (!o) return null;
+  const ph = (await teamPhones([o.name])).get(o.name);
+  return { ...view(o), email: o.email, customer: o.customer?.displayName ?? null, ...(ph ?? {}), total: `${Number(o.totalPriceSet.shopMoney.amount).toFixed(2)} EUR` };
 }
 
 /**
@@ -412,8 +434,9 @@ export async function findOrdersForTeam(q: string) {
     ),
     admin<{ draftOrders: { nodes: DraftNode[] } }>(`query($q: String!) { draftOrders(first: 5, sortKey: UPDATED_AT, reverse: true, query: $q) { nodes { ${DRAFT_FIELDS} } } }`, { q: term }),
   ]);
+  const ph = await teamPhones(o.orders.nodes.map((x) => x.name));
   return {
-    orders: o.orders.nodes.map((x) => ({ ...view(x), email: x.email, customer: x.customer?.displayName ?? null, total: `${Number(x.totalPriceSet.shopMoney.amount).toFixed(2)} EUR` })),
+    orders: o.orders.nodes.map((x) => ({ ...view(x), email: x.email, customer: x.customer?.displayName ?? null, ...(ph.get(x.name) ?? {}), total: `${Number(x.totalPriceSet.shopMoney.amount).toFixed(2)} EUR` })),
     drafts: d.draftOrders.nodes.map(draftView),
   };
 }
