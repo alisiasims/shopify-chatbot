@@ -656,7 +656,8 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       // owner 18.11 «сейчас дейси спамит»: 3 questions about one client in 2 minutes. While a question of this chat is open
       // (asked within the last 2 hours) no new Telegram message: the addition is kept with the open question (its reply still works).
       if (open && Date.now() - open.createdAt.getTime() < 2 * 3600_000) {
-        await prisma.staffQuestion.update({ where: { id: open.id }, data: { question: `${open.question}\nДополнение: ${q}`.slice(0, 2000) } });
+        // PM 21.12 (protectors size 36): the same question re-worded twice came back as «Дополнение: …» x2 in the reminder -> only NEW words are added
+        if (!sameQuestion(open.question, q)) await prisma.staffQuestion.update({ where: { id: open.id }, data: { question: `${open.question}\nДополнение: ${q}`.slice(0, 2000) } });
         return JSON.stringify({ ok: true, already_asked: true, note: "The team was already asked about this client and has not answered yet. Do NOT ask again. Tell the client honestly that a colleague is checking and you will write here as soon as they answer; meanwhile help with anything you can yourself." });
       }
       if (open) await prisma.staffQuestion.update({ where: { id: open.id }, data: { status: "superseded" } });
@@ -778,4 +779,14 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
     default:
       return JSON.stringify({ error: `Unknown tool ${name}` });
   }
+}
+
+/** PM 21.12: an addition to an open team question whose words are (almost) all in the question already adds nothing. */
+export function sameQuestion(prev: string, next: string): boolean {
+  const words = (t: string) => new Set((t.toLowerCase().match(/[\p{L}\d]{3,}/gu) ?? []).map((w) => w.slice(0, 6)));
+  const a = words(prev);
+  const b = [...words(next)];
+  if (!b.length) return true;
+  const newWords = b.filter((w) => !a.has(w));
+  return newWords.length <= Math.max(2, Math.round(b.length * 0.2));
 }

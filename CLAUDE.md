@@ -658,5 +658,5 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 21.12 PM (~13:50Z, window 11:45-13:45Z): the 15:00 shift list (21.12) showed two Sunday 20.12 showroom-visit tasks as «хочет сегодня (воскресенье)» -> shiftList: «сегодня / завтра»
   in a task from an earlier day is written as its date, and a past one gets «⌛ … — дата прошла? уточните, актуально ли» (117a78c). Web chat (ET, sold-out protectors size 36): ask_team once,
   e-mail saved - OK. No admin reports; calls 0 in the window (2 courier SMS earlier, no card).
-- 21.12 PM (~15:50Z, window 13:45-15:45Z): report Yuliia 16:34 Tallinn («проверь, она указала верно номер в заказе» #2050) -> Deisi «какой телефон в заказе, мне не видно»; Yuliia had to read it
+- 21.12 PM (~15:50Z, window 13:45-15:45Z): (a) ask_team: a re-worded repeat of the open question is no longer appended as «Дополнение» (tools.ts sameQuestion; the 14:07Z reminder had the same protectors question 3 times). (b) report Yuliia 16:34 Tallinn («проверь, она указала верно номер в заказе» #2050) -> Deisi «какой телефон в заказе, мне не видно»; Yuliia had to read it
   herself. Team order_lookup now returns the order phone + delivery phone (shopify.ts teamPhones, separate query, team only). No client chats with mistakes; calls 0; Railway SUCCESS.
