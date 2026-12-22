@@ -660,3 +660,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   e-mail saved - OK. No admin reports; calls 0 in the window (2 courier SMS earlier, no card).
 - 21.12 PM (~15:50Z, window 13:45-15:45Z): (a) ask_team: a re-worded repeat of the open question is no longer appended as «Дополнение» (tools.ts sameQuestion; the 14:07Z reminder had the same protectors question 3 times). (b) report Yuliia 16:34 Tallinn («проверь, она указала верно номер в заказе» #2050) -> Deisi «какой телефон в заказе, мне не видно»; Yuliia had to read it
   herself. Team order_lookup now returns the order phone + delivery phone (shopify.ts teamPhones, separate query, team only). No client chats with mistakes; calls 0; Railway SUCCESS.
+- 22.12 PM (~15:45Z, window 13:45-15:45Z): a courier's call (conv_6701maf5) gave the team chat a handoff card «🛍 … звонок» and 14 s later the call card «📞 Звонок в магазин»
+  for the same call. postcall: a call where Deisi used handoff_to_human appends its call report to that open handoff card (< 60 min, editMessageText, same ✅ button;
+  callReport mergeIntoHandoffCard, log «[call-report] merged into handoff card»), otherwise the normal card. Before 2 -> after 1. No admin reports; no client chats with
+  mistakes; Meta 5 accounts ACTIVE + payment (shop campaign 6.50 of 10 € today); Railway SUCCESS 85ff700.

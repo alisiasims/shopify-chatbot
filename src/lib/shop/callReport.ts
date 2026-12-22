@@ -10,7 +10,7 @@
  *  2. Fallback while 1 is not set up: save_call_note from the agent (calls that ended normally).
  */
 import { prisma } from "@/lib/prisma";
-import { notifyTeam } from "@/lib/notify";
+import { notifyTeam, telegramTarget, tg } from "@/lib/notify";
 import { callClaude, hasApiKey, type ContentBlock } from "@/lib/llm";
 
 const setting = async (key: string) => (await prisma.setting.findUnique({ where: { key } }).catch(() => null))?.value ?? null;
@@ -122,6 +122,40 @@ export async function reportCall(c: CallInfo): Promise<boolean> {
   const ok = await notifyTeam(await callText(c), "Deisi (телефон)");
   if (!ok) await releaseCall(c.conversationId);   // not sent -> the fallback may try again
   return ok;
+}
+
+/**
+ * PM 22.12 (shop 17:19 conv_6701maf5, courier: a handoff card «🛍 Магазин DEESSE · звонок» and 14 s later the call card «📞 Звонок в магазин»
+ * about the same call - two messages where one does): when Deisi handed the call over and its card is < 60 min old and still open, the call
+ * report is APPENDED to that card (editMessageText, same ✅ button) instead of a new message. false = not merged (send the normal card).
+ */
+export async function mergeIntoHandoffCard(c: CallInfo): Promise<boolean> {
+  try {
+    const session = await prisma.chatSession.findUnique({ where: { channel_externalId: { channel: "phone", externalId: c.conversationId } } });
+    if (!session) return false;
+    const h = await prisma.handoff.findFirst({ where: { sessionId: session.id, status: "open", tgMessageId: { not: null } }, orderBy: { createdAt: "desc" } });
+    if (!h?.tgMessageId || Date.now() - h.createdAt.getTime() > 60 * 60e3) return false;
+    const card = await prisma.teamLog.findFirst({
+      where: { dir: "out", text: { contains: `chat=${session.id}` }, createdAt: { gte: new Date(Date.now() - 70 * 60e3) } },
+      orderBy: { createdAt: "desc" },
+    });
+    const target = await telegramTarget().catch(() => null);
+    if (!card || !target) return false;
+    if (!(await claimCall(c.conversationId))) return true;
+    const call = (await callText(c)).split("\n").filter((l) => !/^Кто: /.test(l)).join("\n");
+    const text = `${card.text}\n\n${call}`.slice(0, 3900);
+    const r = await tg("editMessageText", {
+      chat_id: target.chatId, message_id: h.tgMessageId, text, disable_web_page_preview: true,
+      reply_markup: { inline_keyboard: [[{ text: "✅ Ответили / готово", callback_data: `hd:${h.id}` }]] },
+    }).catch(() => null);
+    if (!r?.ok) { await releaseCall(c.conversationId); return false; }
+    await prisma.teamLog.update({ where: { id: card.id }, data: { text: text.slice(0, 4000) } }).catch(() => {});
+    console.log(`[call-report] merged into handoff card ${c.conversationId.slice(0, 12)}`);
+    return true;
+  } catch (e) {
+    console.error("[call-report] merge", e);
+    return false;
+  }
 }
 
 /** Remembers which tools Deisi used in a call (Setting call_tools:<conversation id>, comma list). */

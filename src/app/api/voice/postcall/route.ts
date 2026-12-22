@@ -6,7 +6,7 @@
  * Only calls of the shop agent are reported; other agents / events are ignored.
  */
 import { createHmac, timingSafeEqual } from "crypto";
-import { callActions, callText, wantsCallback, claimCall, dropHangups, markCallSidDone, notePhoneDay, queueHangup, releaseCall, reportCall, toRussian } from "@/lib/shop/callReport";
+import { callActions, callText, wantsCallback, claimCall, dropHangups, markCallSidDone, notePhoneDay, mergeIntoHandoffCard, queueHangup, releaseCall, reportCall, toRussian } from "@/lib/shop/callReport";
 import { notifyTeam } from "@/lib/notify";
 import { prisma } from "@/lib/prisma";
 
@@ -156,7 +156,7 @@ export async function POST(req: Request) {
   }
   const actions = await callActions(d.conversation_id);
   const tools = (await prisma.setting.findUnique({ where: { key: `call_tools:${d.conversation_id}` } }).catch(() => null))?.value || "";
-  await reportCall({
+  const info = {
     conversationId: d.conversation_id,
     caller,
     startedAt: md.start_time_unix_secs ? new Date(md.start_time_unix_secs * 1000) : undefined,
@@ -166,6 +166,9 @@ export async function POST(req: Request) {
     actions,
     ended,
     todo: wantsCallback(sumAll) && !/handoff_to_human|add_team_task/.test(tools) ? "перезвонить клиенту." : undefined,
-  }).catch((e) => console.error("[call-report]", e));
+  };
+  // PM 22.12: a call Deisi handed over -> appended to its fresh handoff card, no second message
+  const merged = /handoff_to_human/.test(tools) && !hungUpEarly ? await mergeIntoHandoffCard(info) : false;
+  if (!merged) await reportCall(info).catch((e) => console.error("[call-report]", e));
   return Response.json({ ok: true });
 }
