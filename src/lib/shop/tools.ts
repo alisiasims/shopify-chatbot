@@ -712,17 +712,22 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       // PM 03.12 (shop call conv_7701m8y9, order #1881): the phone agent called add_team_task 3x in one call (call back his number /
       // after 11:00 / the number he dictated) -> 3 task messages + the handoff card + the call card. One call (= one phone session) keeps
       // ONE task: later additions are appended to it and its Telegram message is edited, no new message.
-      if (ctx.channel === "phone" && ctx.sessionId !== "team") {
+      // PM 22.12 (web chat, showroom visit 23.12): three «📝 Новая задача» for the same visit in 2 min (each turn re-wrote it with the name / sizes)
+      // -> every chat keeps one open task per hour: a re-worded version REPLACES it (newest is the fullest), a different matter is appended.
+      if (ctx.sessionId !== "team") {
         const open = await prisma.teamTask.findFirst({ where: { sessionId: ctx.sessionId, status: "open", createdAt: { gte: new Date(Date.now() - 60 * 60_000) } }, orderBy: { createdAt: "asc" } }).catch(() => null);
         if (open) {
-          const add = text.split("\n").filter((l) => l.trim() && !open.text.includes(l.trim())).join("\n");
-          const merged = (add ? `${open.text}\n• ${add}` : open.text).slice(0, 1500);
+          const add = ctx.channel === "phone"
+            ? text.split("\n").filter((l) => l.trim() && !open.text.includes(l.trim())).join("\n")
+            : (sameTask(open.text, text) ? "" : text);
+          const merged = (ctx.channel !== "phone" && sameTask(open.text, text) ? text : add ? `${open.text}\n• ${add}` : open.text).slice(0, 1500);
+          const changed = merged !== open.text;
           await prisma.teamTask.update({ where: { id: open.id }, data: { text: merged } });
-          if (open.tgMessageId && add) {
+          if (open.tgMessageId && changed) {
             const target = await telegramTarget().catch(() => null);
             if (target) await tg("editMessageText", { chat_id: target.chatId, message_id: open.tgMessageId, text: `📝 Новая задача от Дейси: ${merged}\n(готово — кнопка ниже или 👍 на это сообщение)`.slice(0, 3900), disable_web_page_preview: true, reply_markup: { inline_keyboard: [[{ text: "✅ Готово", callback_data: `td:${open.id}` }]] } }).catch(() => null);
           }
-          return JSON.stringify({ ok: true, note: "Added to the task already made in this call (one task per call). Tell the client what happens next, without promising an exact time." });
+          return JSON.stringify({ ok: true, note: "Updated the task already made in this chat (one task per chat; the team sees the new text). Tell the client what happens next, without promising an exact time." });
         }
       }
       const task = await prisma.teamTask.create({ data: { text, sessionId: ctx.sessionId === "team" ? null : ctx.sessionId, by: "Дейси" } });
@@ -779,6 +784,15 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
     default:
       return JSON.stringify({ error: `Unknown tool ${name}` });
   }
+}
+
+/** PM 22.12: a re-worded version of the same team task (most of its words are already in the open task). */
+export function sameTask(prev: string, next: string): boolean {
+  const words = (t: string) => [...new Set((t.toLowerCase().match(/[\p{L}\d]{3,}/gu) ?? []).map((w) => w.slice(0, 5)))];
+  const a = new Set(words(prev));
+  const b = words(next);
+  if (!b.length) return true;
+  return b.filter((w) => a.has(w)).length / b.length >= 0.5;
 }
 
 /** PM 21.12: an addition to an open team question whose words are (almost) all in the question already adds nothing. */
