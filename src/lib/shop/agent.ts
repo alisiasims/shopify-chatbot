@@ -427,7 +427,20 @@ export function guardLinks(text: string, catalog: CatalogProduct[], cartUrl?: st
     if (host === shopHost) {
       const m = u.pathname.match(/^\/(?:collections\/[^/]+\/)?products\/([^/?#]+)/);
       if (m) {
-        const p = catalog.find((x) => x.handle === decodeURIComponent(m[1]));
+        const h = decodeURIComponent(m[1]).toLowerCase();
+        let p = catalog.find((x) => x.handle === h);
+        // PM 22.12 (web cmxyx9je): Deisi wrote /products/gala-08 while the handle is gala-08-1 -> the client got a bare «https://deesse.ee».
+        // The real GALA-08 handle is «gala-8», its siblings «gala-08mg-1». A handle that differs only by leading zeros or a «-1»
+        // copy suffix is that product when exactly one catalog product matches.
+        if (!p) {
+          const norm = (v: string) => v.toLowerCase().replace(/-0+(\d)/g, "-$1");
+          const k = norm(h);
+          const near = catalog.filter((x) => {
+            const n = norm(x.handle);
+            return n === k || n.replace(/-1$/, "") === k || k.replace(/-1$/, "") === n;
+          });
+          if (near.length === 1) p = near[0];
+        }
         if (!p) return SHOP_URL;
         if (!handles.includes(p.handle)) handles.push(p.handle);
         return withUtm(p.url, utmMedium);

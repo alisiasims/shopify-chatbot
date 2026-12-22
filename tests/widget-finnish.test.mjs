@@ -320,3 +320,12 @@ test('PM 07.12: Bulgarian is not Russian, a bare «Да» keeps the language', (
   assert.equal(messageLanguage('Подъезд с другой стороны?'), 'Russian');
   assert.equal(messageLanguage('Добрый день, хочу заказать'), 'Russian');
 });
+
+test('guardLinks maps a handle with a leading zero / -1 suffix to the one real product (PM 22.12)', () => {
+  const { guardLinks } = agent();
+  const cat = [{ handle: 'gala-8', url: 'https://deesse.ee/products/gala-8' }, { handle: 'gala-08mg-1', url: 'https://deesse.ee/products/gala-08mg-1' }];
+  assert.match(guardLinks('See https://deesse.ee/products/gala-08 ok', cat).text, /products\/gala-8/);
+  assert.match(guardLinks('See https://deesse.ee/products/gala-08-1 ok', cat).text, /products\/gala-8/);
+  assert.match(guardLinks('See https://deesse.ee/products/gala-08mg ok', cat).text, /products\/gala-08mg-1/);
+  assert.doesNotMatch(guardLinks('See https://deesse.ee/products/xyz ok', cat).text, /products/);
+});

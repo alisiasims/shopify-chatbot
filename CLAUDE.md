@@ -664,3 +664,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   for the same call. postcall: a call where Deisi used handoff_to_human appends its call report to that open handoff card (< 60 min, editMessageText, same ✅ button;
   callReport mergeIntoHandoffCard, log «[call-report] merged into handoff card»), otherwise the normal card. Before 2 -> after 1. No admin reports; no client chats with
   mistakes; Meta 5 accounts ACTIVE + payment (shop campaign 6.50 of 10 € today); Railway SUCCESS 85ff700.
+- 22.12 PM (~21:50Z, window 19:45-21:45Z): web chat cmxyx9je (16:34) twice gave GALA-08 as a bare «https://deesse.ee» - the real handle is «gala-8» (siblings
+  «gala-08mg-1»), Deisi wrote a near handle and guardLinks replaced it. guardLinks now maps a handle that differs only by leading zeros / a «-1» suffix to the ONE
+  matching catalog product (test in widget-finnish). Team chat 19:45-21:45Z: 0 Deisi messages (Arina's shift report only); no admin reports; calls 0; Meta OK; Railway SUCCESS.
