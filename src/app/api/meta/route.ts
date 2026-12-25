@@ -28,7 +28,7 @@ export async function GET(request: Request) {
 type MetaEvent = {
   sender?: { id: string };
   recipient?: { id: string };
-  message?: { mid?: string; text?: string; is_echo?: boolean; app_id?: number | string; attachments?: { type: string; payload?: { url?: string } }[] };
+  message?: { mid?: string; text?: string; is_echo?: boolean; app_id?: number | string; reply_to?: { mid?: string; story?: { id?: string; url?: string } }; attachments?: { type: string; payload?: { url?: string } }[] };
 };
 
 export async function POST(request: Request) {
@@ -76,8 +76,13 @@ async function learnFromTeam(channel: "instagram" | "messenger", ev: MetaEvent) 
   const session = await prisma.chatSession.findUnique({ where: { channel_externalId: { channel, externalId: ev.recipient!.id } } });
   if (!session) return;
   const text = ev.message!.text!.slice(0, 2000);
-  const recent = await prisma.message.findMany({ where: { sessionId: session.id }, orderBy: { createdAt: "desc" }, take: 6 });
-  if (recent.some((m) => m.role === "assistant" && m.content.trim() === text.trim())) return; // our own reply
+  // PM 25.12 (first real client DMs): the echo of Deisi's OWN answer arrives before that answer is saved (it is saved after the send), and its
+  // app_id is not always ours on Instagram -> her answers were stored a second time as «team» and learnt as team examples. Wait for the save,
+  // compare without whitespace, and a part of a long answer (sent in 950-char parts) is hers too.
+  await sleep(8000);
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim();
+  const recent = await prisma.message.findMany({ where: { sessionId: session.id }, orderBy: { createdAt: "desc" }, take: 10 });
+  if (recent.some((m) => m.role === "assistant" && (m.meta as { engine?: string } | null)?.engine !== "team" && norm(m.content).includes(norm(text)))) return; // our own reply
   await prisma.message.create({ data: { sessionId: session.id, role: "assistant", content: text, meta: { engine: "team" } } });
   const question = recent
     .reverse()
@@ -144,7 +149,7 @@ async function handle(channel: "instagram" | "messenger", ev: MetaEvent) {
       sessionId: session.id,
       role: "user",
       content: text,
-      meta: { mid },
+      meta: { mid, ...(ev.message!.reply_to?.story ? { storyReply: true } : {}) },
       ...(files.length ? { attachments: files.map((f) => ({ name: f.name, type: f.type })) } : {}),
     },
   });

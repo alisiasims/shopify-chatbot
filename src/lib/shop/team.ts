@@ -50,7 +50,7 @@ const TEAM_TOOLS: ToolDef[] = [
   },
   {
     name: "quiet_clients",
-    description: "List of client conversations to come back to (owner 23.11, asked by the team): (1) the client did NOT answer our last message, (2) the client wrote she will think / come back later. Site chat and e-mail now; Instagram / Messenger appear here once Meta delivers those chats. Use when the team asks who went quiet, who promised to think, whom to write again.",
+    description: "List of client conversations to come back to (owner 23.11, asked by the team): (1) the client did NOT answer our last message, (2) the client wrote she will think / come back later. Site chat, e-mail, Instagram and Messenger (Meta approved the app 24.12). Use when the team asks who went quiet, who promised to think, whom to write again.",
     input_schema: { type: "object", properties: { days: { type: "integer", description: "look back this many days, default 14, max 30" } } },
   },
   {
@@ -175,7 +175,7 @@ export async function quietClients(days = 14) {
     did_not_answer: noAnswer.slice(0, 20),
     more_not_shown: Math.max(0, thinking.length - 15) + Math.max(0, noAnswer.length - 20),
     client_waits_for_us: waitingForUs,
-    channels: "сайт и почта; Instagram и Messenger появятся в этом списке, когда Meta одобрит доступ",
+    channels: "сайт, почта, Instagram и Messenger (Instagram / Messenger - с 24.12, когда Meta одобрила доступ)",
     note: "follow_up = Deisi's own reminder for this chat (sent = уже напомнила клиенту, draft = черновик ждёт отправки человеком). Клиентам из этого чата Дейси не пишет.",
   };
 }
@@ -329,7 +329,7 @@ export async function teamAnswer(question: string, who: string, history: string[
 Если сотрудник поправляет, как отвечать клиентам («всегда…», «никогда…», «запомни…»), сохрани это через add_rule и подтверди одной строкой.
 ЗАМЕЧАНИЕ О ТВОЕЙ РАБОТЕ (PM 23.11): если сотрудник говорит, что ты что-то сделала плохо («плохо написала черновик», «ошибка», «следи за этим»), это не SKIP: если это правило на будущее - сохрани его через add_rule, и ответь одной строкой, что учла («Учла: …»). Не оправдывайся и не объясняй, почему так вышло. «Учла» пишешь ТОЛЬКО в ответ на само замечание (последнее сообщение); старые замечания из истории уже учтены - никогда не добавляй «Учла: …» к ответу на другой вопрос (PM 23.11: «Учла» пришло через 1,5 ч в ответе про задачи).
 КОМАНДА МАГАЗИНА (владелица 24.11): сотрудники магазина - Юлия и Арина; срочные и рабочие просьбы адресуй им («Арина, Юлия»). Алисия - владелица, к ней по имени в общем чате не обращайся.
-КЛИЕНТЫ, К КОТОРЫМ СТОИТ ВЕРНУТЬСЯ (владелица 23.11, просьба Юлии): когда спрашивают, кто из клиентов не ответил нам / обещал подумать / кому написать ещё раз - вызови quiet_clients и дай короткий список: сначала «Обещали подумать», потом «Не ответили»; в строке - клиент, канал, сколько дней тишины, о чём шла речь (5-8 слов своими словами), ссылка на чат; если Дейси уже напоминала (follow_up sent) - отметь «уже напоминала». Не больше 10 строк, остальное - «и ещё N». Список собирается по сайту и почте. Переписки в Instagram и Messenger ты пока НЕ видишь - Meta ещё не одобрила доступ приложению (App Review подан 06.11); скажи это одной строкой и добавь, что они появятся в этом же списке после одобрения. Не выдумывай чаты, которых нет в ответе инструмента.
+КЛИЕНТЫ, К КОТОРЫМ СТОИТ ВЕРНУТЬСЯ (владелица 23.11, просьба Юлии): когда спрашивают, кто из клиентов не ответил нам / обещал подумать / кому написать ещё раз - вызови quiet_clients и дай короткий список: сначала «Обещали подумать», потом «Не ответили»; в строке - клиент, канал, сколько дней тишины, о чём шла речь (5-8 слов своими словами), ссылка на чат; если Дейси уже напоминала (follow_up sent) - отметь «уже напоминала». Не больше 10 строк, остальное - «и ещё N». Список собирается по сайту, почте, Instagram и Messenger (Meta одобрила доступ 24.12: переписки клиентов в Instagram / Messenger ты видишь с этого дня, более ранних нет). Не выдумывай чаты, которых нет в ответе инструмента.
 В этой теме приходят и твои уведомления, и коллеги могут переговариваться между собой. Если сообщение не вопрос и не просьба к тебе («ок», «сделала», «спасибо», коллеги обсуждают что-то друг с другом, ответ на уведомление без вопроса, «ап» / «up» - сотрудник поднимает своё сообщение для коллег) - ответь ровно SKIP, ничего больше.
 
 ${SHOP_FACTS}

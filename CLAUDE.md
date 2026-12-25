@@ -65,6 +65,13 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   configuration and the Tester role is over.
   25.12 PM check: PROVEN - a real client's Instagram DM (cmy2rzou, 25.12 09:15 Tallinn, return of worn pole shoes) reached Deisi and got her answer in 1 min
   (IG welcome line + return rules + asked order no. / e-mail). Left (PM): return the «DM us» CTA in stories, file the follower-welcome compliance ticket.
+  25.12 ~23:40 owner «мета одобрил дейси магазина, проверь все»: 5 real Instagram chats 24-25.12 read (app Published, all 6 permissions Approved).
+  Found + fixed: (1) Deisi's OWN answers came back as echoes before they were saved -> stored again as «team» and learnt as team examples: learnFromTeam
+  waits 8 s, compares without whitespace / by part; one-off fix:meta_own_echo_2026-12-25 removes the copies and switches those examples off (log
+  «[team] meta own echoes»). (2) Advent-calendar story replies «Open» were answered as «opening hours»: messages with reply_to.story get meta.storyReply
+  and a turn note STORY REPLY (reaction / game entry, not a question; unknown story -> one line + ask_team). (3) quiet_clients / team prompt now say
+  Instagram + Messenger are in the list; stories may use «DM us» again (max one frame a day). Messenger: no real client chat yet - not proven.
+  LEFT: follower-welcome compliance ticket (owner's «да» on the text), /inbox/meta demo page + META_REVIEW_PASSWORD + Tester role can be removed (owner's «да»).
 - Local build in the cloud sandbox: Prisma engine downloads are blocked, generate types with dummy engines
   (`PRISMA_SCHEMA_ENGINE_BINARY` / `PRISMA_QUERY_ENGINE_LIBRARY` + `prisma generate --no-engine`), then `npx next build`. Railway builds normally.
 

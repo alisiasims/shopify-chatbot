@@ -428,6 +428,27 @@ export function startTeamTimer() {
         }
         console.log(`[team] spam client threads restored ${n} of ${rows.length}`);
       })().catch((e) => console.error("[team] spam fix", e));
+      // PM 25.12: Deisi's own Instagram / Messenger answers were stored a second time as «team» (echo before the save) and learnt as team examples -> remove the copies (once)
+      if (await once("fix:meta_own_echo_2026-12-25")) void (async () => {
+        const norm = (x: string) => x.replace(/\s+/g, " ").trim();
+        const since = new Date("2026-12-23T00:00:00Z");
+        const sessions = await prisma.chatSession.findMany({ where: { channel: { in: ["instagram", "messenger"] }, updatedAt: { gte: since } }, select: { id: true, channel: true } });
+        let dup = 0, ex = 0;
+        for (const s of sessions) {
+          const msgs = await prisma.message.findMany({ where: { sessionId: s.id, role: "assistant", createdAt: { gte: since } }, orderBy: { createdAt: "asc" } });
+          const own = msgs.filter((m) => (m.meta as { engine?: string } | null)?.engine !== "team");
+          for (const m of msgs) {
+            if ((m.meta as { engine?: string } | null)?.engine !== "team") continue;
+            const mine = own.some((o) => Math.abs(o.createdAt.getTime() - m.createdAt.getTime()) < 10 * 60_000 && norm(o.content).includes(norm(m.content)));
+            if (!mine) continue;
+            const r = await prisma.example.updateMany({ where: { source: `${s.channel}_team`, createdAt: { gte: new Date(m.createdAt.getTime() - 60_000), lte: new Date(m.createdAt.getTime() + 60_000) } }, data: { approved: false } });
+            ex += r.count;
+            await prisma.message.delete({ where: { id: m.id } });
+            dup++;
+          }
+        }
+        console.log(`[team] meta own echoes: copies removed ${dup}, examples switched off ${ex}, chats ${sessions.length}`);
+      })().catch((e) => console.error("[team] meta echo fix", e));
       if (await once("fix:smm_bag_swap_2026-12-01")) void import("./smm").then((m) => m.fixBagSwap0112()).catch((e) => console.error("[smm] bag swap", e));
       if (await once("fix:cost_sync_2026-11-26")) void import("./costSync").then((m) => m.costSyncOnce()).catch((e) => console.error("[cost-sync]", e));
       // owner 16.12: Pleaser supplier stock -> which sizes can be ordered on the site (Pleaser updates ~22:00 / 02:00 Tallinn); first run 3 min after start
