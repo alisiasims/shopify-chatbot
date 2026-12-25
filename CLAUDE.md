@@ -58,6 +58,11 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   Tallinn, needs the owner's Mac with the Claude desktop app open) reads the status in the built-in browser, writes to the owner only on a result /
   a request from Meta / 3 days without a check, and turns itself off after the final result.
   submission. One Messenger chat (06.12, cmxc701ci…3oqtvo) in 30 days is NOT proof that Meta lets client messages through - do not report it as such. Until approved, Meta delivers webhooks only for people with a role on the app, so real clients get no Deisi answer. Check developers.facebook.com/apps/1640472837550030/app-review/submissions.
+  25.12 RESULT: submission 1675590570704923 APPROVED (page: «Submission approved», dated 24.12.2026 12:09 EET) - all 6 permissions approved (pages_messaging,
+  instagram_manage_messages, instagram_basic, pages_show_list, pages_manage_metadata, pages_read_engagement) + public_profile renewed. The scheduled status task
+  (trig_013YCir3…) is turned off. NEXT (PM): check the app is in Live mode and that a REAL client's Instagram / Messenger message reaches Deisi (not yet proven),
+  then return the «DM us» CTA in stories and file the follower-welcome compliance ticket. The review freeze on /inbox/meta, META_REVIEW_PASSWORD, the login
+  configuration and the Tester role is over.
 - Local build in the cloud sandbox: Prisma engine downloads are blocked, generate types with dummy engines
   (`PRISMA_SCHEMA_ENGINE_BINARY` / `PRISMA_QUERY_ENGINE_LIBRARY` + `prisma generate --no-engine`), then `npx next build`. Railway builds normally.
 
