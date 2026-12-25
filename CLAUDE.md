@@ -69,7 +69,8 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   Found + fixed: (1) Deisi's OWN answers came back as echoes before they were saved -> stored again as «team» and learnt as team examples: learnFromTeam
   waits 8 s, compares without whitespace / by part; one-off fix:meta_own_echo_2026-12-25 removes the copies and switches those examples off (log
   «[team] meta own echoes»). (2) Advent-calendar story replies «Open» were answered as «opening hours»: messages with reply_to.story get meta.storyReply
-  and a turn note STORY REPLY (reaction / game entry, not a question; unknown story -> one line + ask_team). (3) quiet_clients / team prompt now say
+  and a turn note STORY REPLY (a short reply = a reaction to the story, not a question; unknown story -> one line + ask_team). Owner 25.12 23:28: the
+  Advent «Open» game is over - nothing about it is kept in Deisi's knowledge (the note is general, no «Open»). (3) quiet_clients / team prompt now say
   Instagram + Messenger are in the list; stories may use «DM us» again (max one frame a day). Messenger: no real client chat yet - not proven.
   LEFT: follower-welcome compliance ticket (owner's «да» on the text), /inbox/meta demo page + META_REVIEW_PASSWORD + Tester role can be removed (owner's «да»).
 - Local build in the cloud sandbox: Prisma engine downloads are blocked, generate types with dummy engines
