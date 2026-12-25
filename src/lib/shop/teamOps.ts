@@ -449,6 +449,11 @@ export function startTeamTimer() {
         }
         console.log(`[team] meta own echoes: copies removed ${dup}, examples switched off ${ex}, chats ${sessions.length}`);
       })().catch((e) => console.error("[team] meta echo fix", e));
+      // owner 25.12 («акция с open закончилась, больше Дейси не нужно это знание»): the team's Advent-calendar answers learnt as examples are switched off (once)
+      if (await once("fix:advent_examples_off_2026-12-25")) void prisma.example.updateMany({
+        where: { approved: true, createdAt: { gte: new Date("2026-11-25T00:00:00Z") }, OR: ["advent", "адвент", "advendi", "окошк"].flatMap((w) => [{ answer: { contains: w, mode: "insensitive" as const } }, { question: { contains: w, mode: "insensitive" as const } }]) },
+        data: { approved: false },
+      }).then((r) => console.log(`[team] advent examples switched off ${r.count}`)).catch((e) => console.error("[team] advent examples", e));
       if (await once("fix:smm_bag_swap_2026-12-01")) void import("./smm").then((m) => m.fixBagSwap0112()).catch((e) => console.error("[smm] bag swap", e));
       if (await once("fix:cost_sync_2026-11-26")) void import("./costSync").then((m) => m.costSyncOnce()).catch((e) => console.error("[cost-sync]", e));
       // owner 16.12: Pleaser supplier stock -> which sizes can be ordered on the site (Pleaser updates ~22:00 / 02:00 Tallinn); first run 3 min after start
