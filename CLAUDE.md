@@ -63,6 +63,8 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   (trig_013YCir3…) is turned off. NEXT (PM): check the app is in Live mode and that a REAL client's Instagram / Messenger message reaches Deisi (not yet proven),
   then return the «DM us» CTA in stories and file the follower-welcome compliance ticket. The review freeze on /inbox/meta, META_REVIEW_PASSWORD, the login
   configuration and the Tester role is over.
+  25.12 PM check: PROVEN - a real client's Instagram DM (cmy2rzou, 25.12 09:15 Tallinn, return of worn pole shoes) reached Deisi and got her answer in 1 min
+  (IG welcome line + return rules + asked order no. / e-mail). Left (PM): return the «DM us» CTA in stories, file the follower-welcome compliance ticket.
 - Local build in the cloud sandbox: Prisma engine downloads are blocked, generate types with dummy engines
   (`PRISMA_SCHEMA_ENGINE_BINARY` / `PRISMA_QUERY_ENGINE_LIBRARY` + `prisma generate --no-engine`), then `npx next build`. Railway builds normally.
 
