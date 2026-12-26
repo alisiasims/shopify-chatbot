@@ -9,6 +9,7 @@ import { callClaude, hasApiKey, type ContentBlock } from "@/lib/llm";
 import { notifyTeam, notifyTeamMedia } from "@/lib/notify";
 import { messageLanguage } from "./agent";
 import { metaAutoSend, sendMeta } from "./meta";
+import { listRules } from "./learning";
 
 const THANKS: Record<string, (code: string) => string> = {
   Estonian: (c) => `Aitäh, et jagasite 💗 Koodiga ${c} saate järgmiselt ostult deesse.ee-s 5% soodustust. Soovime Teile imelisi tantsuhetki!`,
@@ -26,22 +27,33 @@ async function igName(senderId: string) {
   }
 }
 
+/** The team's own rules about story mentions / the gift code (Arina 26.12: «за репост ивента промокод не нужен»). */
+async function storyRules() {
+  const rules = await listRules().catch(() => []);
+  return rules.map((r) => r.text).filter((t) => /сторис|story|stories|FEEDBACK|промокод|репост/i.test(t)).slice(-8);
+}
+
+// PM 26.12: the code went out for a VIDEO nobody had looked at (12:07Z, right after Arina's rule «only for a story with feedback about a purchase»).
+// unchecked = the story could not be assessed -> no automatic code, the team decides from the card.
 async function assess(image: { data: Buffer; type: string } | null) {
-  if (!image || !hasApiKey()) return { good: true, note: image ? "оценить не смогла — посмотрите сами" : "видео — посмотрите сами" };
+  if (!image || !hasApiKey()) return { good: true, unchecked: true, note: image ? "оценить не смогла — посмотрите сами" : "видео — посмотрите сами" };
   try {
+    const rules = await storyRules();
     const res = await callClaude({
       system:
-        "You check Instagram stories where a client mentioned DEESSE (a dance shoes and dancewear shop and pole dance studio in Tallinn). Decide if it is a GOOD mention: positive or neutral, shows our products, shoes, clothes, studio or dancing, decent quality, nothing offensive, no complaint. Answer in Russian in this exact form:\nGOOD или BAD\nОценка: одно-два предложения, что на сторис\nРепост: да / нет - почему (качество, видно ли товар)",
+        "You check Instagram stories where a client mentioned DEESSE (a dance shoes and dancewear shop and pole dance studio in Tallinn). Decide if it is a GOOD mention: the person shows or reviews something she BOUGHT from us (our shoes, clothes, items) or her own dancing in them, positive or neutral, decent quality, nothing offensive, no complaint. A repost of our own post, an event poster / announcement or someone else's content is BAD (no gift code), even if positive." +
+        (rules.length ? "\nTeam rules:\n- " + rules.join("\n- ") : "") +
+        "\nAnswer in Russian in this exact form:\nGOOD или BAD\nОценка: одно-два предложения, что на сторис\nРепост: да / нет - почему (качество, видно ли товар)",
       messages: [{ role: "user", content: [{ type: "image", source: { type: "base64", media_type: image.type, data: image.data.toString("base64") } }, { type: "text", text: "The story:" }] }],
       model: process.env.SHOP_MODEL || "claude-opus-5-5",
       maxTokens: 300,
       temperature: 0.2,
     });
     const text = res.content.filter((b): b is Extract<ContentBlock, { type: "text" }> => b.type === "text").map((b) => b.text).join("").trim();
-    return { good: /^\s*GOOD/i.test(text), note: text.replace(/^\s*(GOOD|BAD)\s*/i, "").trim() };
+    return { good: /^\s*GOOD/i.test(text), unchecked: false, note: text.replace(/^\s*(GOOD|BAD)\s*/i, "").trim() };
   } catch (e) {
     console.error("[story] assess", e);
-    return { good: true, note: "оценить не смогла — посмотрите сами" };
+    return { good: true, unchecked: true, note: "оценить не смогла — посмотрите сами" };
   }
 }
 
@@ -56,7 +68,7 @@ export async function handleStoryMention(channel: "instagram" | "messenger", sen
     console.error("[story] download", e);
   }
   const isImage = Boolean(media && /^image\/(jpeg|png|gif|webp)$/.test(media.type) && media.data.length < 5 * 1024 * 1024);
-  const { good, note } = await assess(isImage ? media : null);
+  const { good, unchecked, note } = await assess(isImage ? media : null);
   const person = await igName(senderId);
 
   let session = await prisma.chatSession.findUnique({ where: { channel_externalId: { channel, externalId: senderId } } });
@@ -70,7 +82,11 @@ export async function handleStoryMention(channel: "instagram" | "messenger", sen
   const code = (await prisma.setting.findUnique({ where: { key: "story_gift_code" } }).catch(() => null))?.value || "FEEDBACK5";
   const already = await prisma.message.findFirst({ where: { sessionId: session.id, meta: { path: ["gift"], equals: code } } });
   let giftLine = "";
-  if (good && !already) {
+  if (good && !already && unchecked) {
+    // not looked at (video / failed check): the team decides; the ready text is in the card
+    const text = THANKS.English(code);
+    giftLine = `\n🎁 Код ${code} не отправляла: сторис не смогла проверить. Если это отзыв о покупке — отправьте сами (Директ), напр.:\n${text}`;
+  } else if (good && !already) {
     // PM 09.11: skip our own «📸 Отметила нас в сторис» line (and internal notes) - it made every thank-you Russian
     const earlier = await prisma.message.findMany({ where: { sessionId: session.id, role: "user" }, orderBy: { createdAt: "desc" }, take: 12, select: { content: true, meta: true } });
     const lang =

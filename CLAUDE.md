@@ -685,3 +685,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 26.12 PM (~09:50Z, window 07:45-09:45Z): return request #2059-R1 (08:17Z) - the automatic «уточните причину» letter asked the client again although she had explained
   the reason in her e-mail of 25.12 (handoff open) and in the request note. sweepReturnRequests: no clarifying letter when a client note >= 20 chars explains it or there is
   a chat with her e-mail in the last 7 days; the card says so. Team chat: 1 Deisi message (return card, needed); calls 0; Railway: no errors; Meta 5 accounts ACTIVE.
+- 26.12 PM (~13:45Z, window 11:45-13:40Z): report Arina 11:52 Tallinn («за репост ивента промокод не нужен, человек не сделал feedback») -> Deisi saved the rule, but 15 min later
+  FEEDBACK5 went out again for a story VIDEO nobody had checked (assess() treated «can't look» as good). stories.ts: the check now gives GOOD only for a story showing / reviewing
+  something she bought (repost / event poster = no code) and reads the team's story rules; an unchecked video / failed check sends NO code - the card says so with the text to send.
