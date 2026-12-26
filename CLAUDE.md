@@ -692,3 +692,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   mid-sentence («…Финляндия): » - what to do was lost). remindWaiting: requests waiting 30+ min ride along with one waiting 60+ min (one message);
   the line = the card's «Что сделать: …» (else the first part), cut at a word with «…» (teamOps shortSummary). Before 2 -> after 1. No admin reports
   (Arina's shift report only); e-mails #2059 / #2064 answered by the team; calls 0; Meta 5 ACTIVE + payment, shop campaign 5,30 of 10 € today.
+- 26.12 ~18:15 owner («снова заполнена память и дейси не отвечает клиентам?»): not storage. E-mail #2059 (18:04) got no draft: the answer came back empty (1600 tokens,
+  thinking counts) -> the final-answer pass changed the system prompt -> Claude API 400 «Invalid signature in thinking block». llm.ts withoutThinking(): thinking blocks
+  are dropped in the final pass and on such a 400 (asked again); chat / e-mail budget 4000 tokens. Log «[llm] thinking blocks dropped». Team asked to answer #2059.

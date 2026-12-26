@@ -245,7 +245,7 @@ export async function runAgent(session: SessionForAgent, files: IncomingFile[] =
         model,
         temperature: session.temperature,
         topP: session.topP,
-        maxTokens: channel === "email" ? 1600 : 1000,
+        maxTokens: 4000, // the model's thinking counts too: 1000-1600 came back empty (PM 26.12)
       });
       usage.input += res.usage?.input_tokens ?? 0;
       usage.output += res.usage?.output_tokens ?? 0;
@@ -285,7 +285,7 @@ export async function runAgent(session: SessionForAgent, files: IncomingFile[] =
         model,
         temperature: session.temperature,
         topP: session.topP,
-        maxTokens: channel === "email" ? 1600 : 1000,
+        maxTokens: 4000, // the model's thinking counts too: 1000-1600 came back empty (PM 26.12)
       });
       usage.input += res.usage?.input_tokens ?? 0;
       usage.output += res.usage?.output_tokens ?? 0;

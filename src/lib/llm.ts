@@ -30,6 +30,18 @@ export class LlmError extends Error {
   }
 }
 
+/**
+ * PM 26.12 (#2059: the client's e-mail got no answer): the model's `thinking` blocks are bound to the exact conversation they were made in. The
+ * final-answer pass changes the system prompt / tool choice -> 400 «Invalid signature in thinking block». They are only the model's notes, so drop them.
+ */
+export function withoutThinking(messages: LlmMessage[]): LlmMessage[] {
+  return messages.map((m) => {
+    if (typeof m.content === "string") return m;
+    const content = m.content.filter((b) => !/^(redacted_)?thinking$/.test((b as { type: string }).type));
+    return content.length === m.content.length ? m : { ...m, content: content.length ? content : [{ type: "text" as const, text: "…" }] };
+  });
+}
+
 export async function callClaude(opts: {
   system: string;
   /** per-message part of the system prompt (not cached) */
@@ -64,8 +76,9 @@ export async function callClaude(opts: {
   attempts.push({ temperature }, {});
 
   let last: LlmError | null = null;
+  if (opts.toolChoice === "none") base.messages = withoutThinking(opts.messages);
   for (const sampling of attempts) {
-    for (let retry = 0; retry < 3; retry++) {
+    for (let retry = 0; retry < 4; retry++) {
       const res = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: {
@@ -78,6 +91,14 @@ export async function callClaude(opts: {
       if (res.ok) return (await res.json()) as LlmResponse;
       const text = await res.text().catch(() => "");
       last = new LlmError(`Anthropic API ${res.status}: ${text.slice(0, 300)}`, res.status);
+      if (res.status === 400 && /signature|thinking/i.test(text)) {
+        const clean = withoutThinking(base.messages as LlmMessage[]);
+        if (clean.some((m, i) => m !== (base.messages as LlmMessage[])[i])) {
+          console.warn("[llm] thinking blocks dropped, asked again");
+          base.messages = clean;
+          continue;
+        }
+      }
       if (res.status === 429 || res.status === 529 || res.status >= 500) {
         await new Promise((r) => setTimeout(r, 1200 * (retry + 1)));
         continue;
