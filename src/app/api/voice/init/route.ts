@@ -5,6 +5,7 @@
  * studio -> Wix contact (first name, membership, next bookings) via /_functions/phonestudio {tool: "caller_lookup"}.
  * Must answer fast: every lookup has a timeout and an unknown caller is the fallback.
  */
+import { phoneRules } from "@/lib/shop/learning";
 import { customerByPhone } from "@/lib/shop/shopify";
 
 export const runtime = "nodejs";
@@ -46,11 +47,11 @@ function studioGreeting(n: string, lang: string, _next: Next) {
   return GREETING.studio(n);
 }
 
-function reply(v: { known: string; first_name: string; info: string; lang?: string; next?: Next }, who: "shop" | "studio" = "shop") {
+function reply(v: { known: string; first_name: string; info: string; lang?: string; next?: Next }, who: "shop" | "studio" = "shop", rules = "") {
   const first = v.known === "yes" && v.first_name ? (who === "studio" ? studioGreeting(v.first_name, v.lang || "", v.next) : GREETING.shop(v.first_name)) : "";
   return Response.json({
     type: "conversation_initiation_client_data",
-    dynamic_variables: { caller_known: v.known, caller_first_name: v.first_name, caller_info: v.info },
+    dynamic_variables: { caller_known: v.known, caller_first_name: v.first_name, caller_info: v.info, ...(who === "shop" ? { team_rules: rules || "none" } : {}) },
     ...(first ? { conversation_config_override: { agent: { first_message: first } } } : {}),
   });
 }
@@ -61,9 +62,11 @@ export async function POST(req: Request) {
   if (!authorized(req)) return Response.json({ error: "unauthorized" }, { status: 401 });
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const caller = String(b.caller_id || "").replace(/[^\d+]/g, "");
-  if (!caller || OUR_NUMBERS.has(caller)) return reply(unknown);
+  const isStudio = String(b.agent_id) === STUDIO_AGENT;
+  const rulesP = isStudio ? Promise.resolve("") : withTimeout(phoneRules(), 1500, "");
+  if (!caller || OUR_NUMBERS.has(caller)) return reply(unknown, isStudio ? "studio" : "shop", await rulesP);
   try {
-    if (String(b.agent_id) === STUDIO_AGENT) {
+    if (isStudio) {
       const r = await withTimeout(
         fetch("https://www.deessestudio.ee/_functions/phonestudio", {
           method: "POST",
@@ -78,15 +81,16 @@ export async function POST(req: Request) {
       return reply(v?.known === "yes" ? { known: "yes", first_name: String(v.first_name || ""), info: String(v.info || ""), lang: String(v.lang || ""), next: v.next } : unknown, "studio");
     }
     const c = await withTimeout(customerByPhone(caller).catch((e) => { console.error("[voice-init] shopify", e instanceof Error ? e.message : e); return null; }), 3500, null);
-    console.log(`[voice-init] shop known=${c ? "yes" : "no"}`);
-    if (!c) return reply(unknown);
+    const rules = await rulesP;
+    console.log(`[voice-init] shop known=${c ? "yes" : "no"} rules=${rules ? rules.split("\n").length : 0}`);
+    if (!c) return reply(unknown, "shop", rules);
     const orders = c.latest
       .map((o) => `${o.order} from ${o.created}: ${o.items.slice(0, 3).join(", ")}; payment ${o.payment ?? "?"}, ${o.cancelled ? "CANCELLED" : `fulfillment ${o.fulfillment ?? "?"}`}${o.shipments.length ? `, shipped ${o.shipments[0].date}` : ""}`)
       .join(" | ");
     const name = /^[\p{L}][\p{L}' -]{1,30}$/u.test(c.firstName) ? c.firstName.split(" ")[0] : "";
-    return reply({ known: "yes", first_name: name, info: `${c.orders} order(s) in our shop${orders ? `. Latest: ${orders}` : ""}`.slice(0, 700) });
+    return reply({ known: "yes", first_name: name, info: `${c.orders} order(s) in our shop${orders ? `. Latest: ${orders}` : ""}`.slice(0, 700) }, "shop", rules);
   } catch (e) {
     console.error("[voice-init]", e instanceof Error ? e.message : e);
-    return reply(unknown);
+    return reply(unknown, isStudio ? "studio" : "shop", await rulesP.catch(() => ""));
   }
 }

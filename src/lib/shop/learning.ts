@@ -82,6 +82,18 @@ export async function rulesBlock() {
   return text;
 }
 
+/** Owner 27.12: corrections reached chat and e-mail only; the phone agent has its own prompt (18.12: «Учла» about calls changed nothing there). */
+export async function phoneRules() {
+  const list = await listRules();
+  return list
+    .map((r) => r.text.replace(/[{}]/g, "").replace(/\s+/g, " ").trim())
+    .filter((t) => t && !/сторис|stor(y|ies)|FEEDBACK|черновик|draft|gmail|репост|письм/i.test(t))
+    .slice(-40)
+    .map((t, i) => `${i + 1}. ${t}`)
+    .join("\n")
+    .slice(0, 6000);
+}
+
 export async function addRule(text: string, by?: string) {
   // PM 09.11: the same correction saved twice (e.g. two admins, or «запомни» repeated) is kept once
   const norm = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();

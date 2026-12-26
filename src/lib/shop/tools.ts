@@ -5,6 +5,7 @@ import { brief, findVariant, getCatalog, getExtras, getProduct, getStock, search
 import { SHOP_URL, type Channel } from "./knowledge";
 import { paymentSmsText, sendSms, smsReady } from "./sms";
 import { productFacts } from "./productFacts";
+import { exchangeQuote, mergeClientCase } from "./cases";
 import { admin, adminReady, createOrder, deliveryOptions, orderByNumber, orderByTracking, orderForTeam, ordersByEmail, type OrderItem } from "./shopify";
 
 /** Team notices are in Russian (owner 06.11: Yulia does not read Estonian). */
@@ -221,6 +222,22 @@ export function toolDefs(channel: Channel): ToolDef[] {
       input_schema: {
         type: "object",
         properties: { order_number: { type: "string" }, email: { type: "string" } },
+      },
+    });
+  if (orderLookupReady() && channel !== "app" && channel !== "phone")
+    tools.push({
+      name: "exchange_quote",
+      description:
+        "Owner 27.12: a client wants ANOTHER item / size / colour instead of one in her order. Returns the exact price difference (what she paid for the old line, the new item with the same discount), the real stock at both our locations and whether the old item is already shipped. Call it BEFORE you name any difference; get new_variant_id from get_product.",
+      input_schema: {
+        type: "object",
+        properties: {
+          order_number: { type: "string" },
+          email: { type: "string", description: "the e-mail of the order (on e-mail the sender is used)" },
+          old_item: { type: "string", description: "title and size of the item she gives back" },
+          new_variant_id: { type: "string" },
+        },
+        required: ["order_number", "old_item", "new_variant_id"],
       },
     });
   if (channel === "email")
@@ -561,6 +578,15 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
           : { note: "Give the client the payment link. The order is confirmed by e-mail after payment; if the client cannot pay by card, offer a colleague's help." }),
       });
     }
+    case "exchange_quote": {
+      const email = ctx.verifiedEmail || str(input.email);
+      try {
+        return JSON.stringify(await exchangeQuote({ order: str(input.order_number), email, oldItem: str(input.old_item), newVariantId: str(input.new_variant_id), sessionId: ctx.sessionId }));
+      } catch (e) {
+        console.error("[exchange]", e instanceof Error ? e.message : e);
+        return JSON.stringify({ error: "The difference cannot be counted right now: name no sum, handoff_to_human." });
+      }
+    }
     case "handoff_to_human": {
       const name = str(input.client_name) || null;
       const email = str(input.client_email).toLowerCase() || null;
@@ -577,11 +603,13 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       // PM 29.11 (#1940, 01:04 + 01:05 Tallinn): the client added details a minute later -> a second full card «🔴 СРОЧНО · клиент пишет
       // повторно, ждёт уже 0 ч». An open request whose card is < 60 min old is EDITED in place (same card, no new message, not urgent by itself).
       const freshCard = Boolean(openBefore?.tgMessageId) && Date.now() - (openBefore?.createdAt.getTime() ?? 0) < 60 * 60_000;
-      const urgent = Boolean(input.urgent) || (Boolean(openBefore) && !freshCard) || /^🔴/.test(openBefore?.summary ?? "");
-      const summary = `${urgent ? "🔴 " : ""}${str(input.summary).replace(/^🔴\s*/, "")}`.slice(0, 1500);
+      // owner 27.12: ONE case per client - the same client already waiting in another channel is folded into this request
+      const merged = await mergeClientCase({ sessionId: ctx.sessionId, email: email || session.customerEmail, order, channelRu: (c) => CHANNEL_RU[c] ?? c }).catch((e) => (console.error("[case] merge", e), null));
+      const urgent = Boolean(input.urgent) || (Boolean(openBefore) && !freshCard) || /^🔴/.test(openBefore?.summary ?? "") || (merged ? Date.now() - merged.since.getTime() > 60 * 60_000 : false);
+      const summary = `${urgent ? "🔴 " : ""}${str(input.summary).replace(/^🔴\s*/, "")}${merged ? `\n${merged.line}` : ""}`.slice(0, 1500);
       const handoff = openBefore
         ? await prisma.handoff.update({ where: { id: openBefore.id }, data: { reason: str(input.reason) || openBefore.reason, summary, contact: contact ?? openBefore.contact } })
-        : await prisma.handoff.create({ data: { sessionId: ctx.sessionId, channel: ctx.channel, reason: str(input.reason) || "other", summary, contact } });
+        : await prisma.handoff.create({ data: { sessionId: ctx.sessionId, channel: ctx.channel, reason: str(input.reason) || "other", summary, contact, ...(merged ? { createdAt: merged.since } : {}) } });
       ctx.out.handoff = handoff.id;
       const link = appUrl() ? `\n${appUrl()}/inbox?chat=${ctx.sessionId}` : "";
       const waited = openBefore ? Math.round((Date.now() - openBefore.createdAt.getTime()) / 3600_000) : 0;

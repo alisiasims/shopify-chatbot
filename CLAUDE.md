@@ -698,3 +698,11 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 26.12 PM (~20:40, owner «как работает дейси магазина?»): a FAILED e-mail answer (engine offline / empty) left the letter without a draft and without an open request, so no
   reminder and no shift-list line (#2059, 18:04). /api/email failedAnswer(): open handoff + one card, stored as SKIP (never «assistant is offline» as our answer or draft).
   One-off fix:open_request_2059_2026-12-26 opens the request for that letter silently.
+- 27.12 CLIENT CASES (owner sent an outside review of the shop chat: duplicate tasks, manual confirmation, «manage complete customer cases»): src/lib/shop/cases.ts.
+  (1) tool exchange_quote (web / IG / Messenger / e-mail): exact swap difference from the order itself, same discount % as the old line (#1971: 35 -> 33.25, 42 -> 39.90 =
+  6.65), stock at both locations; discount > 30 % or another currency -> no sum, the team decides. NO separate draft order for the difference (the team edits the order
+  and sends the Shopify invoice, a second payment would not match). (2) mergeClientCase: the same client (e-mail / order no.) waiting in another channel -> the old
+  handoff gets status «merged», its card says so, Setting case:<old session> = new session (closeWaiting closes both). (3) sweepCases every 30 min: a physical task
+  with an order no. closes when the order is shipped after it; a visit task 2 days after its date -> status «expired» (not counted as done); exchange:<order> closes the
+  request when Shopify shows the swap and PAID. (4) team corrections (/fix, add_rule) now reach the PHONE agent: voice/init dynamic variable team_rules (without story /
+  e-mail rules). Tests: tests/cases.test.mjs. Log «[case] …», «[voice-init] shop … rules=N». Not yet seen on a real client.

@@ -43,7 +43,13 @@ const who = (s: { customerName: string | null; customerEmail: string | null; tit
  * A client got an answer / the question is closed: open handoffs of the conversation are done, «ждёт человека» is cleared,
  * tasks tied to the conversation are done (Юлия 11.11: «Закрой запрос» -> Deisi had no way to close it).
  */
-export async function closeWaiting(sessionId: string, by: string) {
+export async function closeWaiting(sessionId: string, by: string): Promise<{ handoffs: number; tasks: number }> {
+  // owner 27.12: this chat's request was folded into the client's request in another channel (cases.ts) -> an answer here answers that one too
+  const link = await prisma.setting.findUnique({ where: { key: `case:${sessionId}` } }).catch(() => null);
+  if (link) {
+    await prisma.setting.delete({ where: { key: link.key } }).catch(() => null);
+    if (Date.now() - link.updatedAt.getTime() < 14 * 864e5) await closeWaiting(link.value, by);
+  }
   const h = await prisma.handoff.updateMany({ where: { sessionId, status: "open" }, data: { status: "done" } });
   const t = await prisma.teamTask.updateMany({ where: { sessionId, status: "open" }, data: { status: "done", doneAt: new Date(), doneBy: by } });
   await prisma.chatSession.update({ where: { id: sessionId }, data: { needsHuman: false, reviewedAt: new Date() } }).catch(() => null);
@@ -426,6 +432,8 @@ export function startTeamTimer() {
       if (t.hour >= 10 && t.hour < 20) await taskReminders(t.date).catch((e) => console.error("[team] task reminders", e));   // PM 04.12 (Юлия «напомни через неделю о 7м пункте»)
       await import("./callReport").then((m) => m.missedCalls()).catch((e) => console.error("[missed-call]", e));   // PM 21.11
       await watchDraftPayments().catch((e) => console.error("[draft watch]", e));
+      // owner 27.12: tasks and exchanges that Shopify proves done close by themselves
+      if (tallinn().minute % 30 < 5) await import("./cases").then((m) => m.sweepCases()).catch((e) => console.error("[case] sweep", e));
       // owner 25.11 «серверная передача покупок с сайта - настрой»: paid web orders -> Meta Conversions API (off without META_CAPI_TOKEN)
       if (tallinn().minute % 10 < 5) await import("./capi").then((m) => m.sendServerPurchases()).catch((e) => console.error("[capi]", e));
       // owner 04.12: new Shopify return requests -> team card + the team's clarifying letter to the client
