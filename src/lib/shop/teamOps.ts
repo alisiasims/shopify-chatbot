@@ -245,6 +245,18 @@ export async function eveningDigest() {
   return lines.join("\n");
 }
 
+/** PM 26.12: the reminder cut the card summary at 140 chars mid-word («…Финляндия): » - what the client wants was lost).
+ *  Now: the «Что сделать» part when the card has one, else the first sentence(s), cut at a word with «…». */
+export function shortSummary(summary: string, max = 220): string {
+  const s = summary.replace(/^🔴\s*/, "").replace(/\s+/g, " ").trim();
+  const todo = s.match(/Что сделать:\s*([^👤]+)/);
+  const base = todo ? `Что сделать: ${todo[1].trim()}` : s.split(/\s*👤/)[0];
+  if (base.length <= max) return base;
+  const cut = base.slice(0, max);
+  const at = cut.lastIndexOf(" ");
+  return (at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[\s,.:;(—–-]+$/, "") + "…";
+}
+
 /**
  * During showroom hours: clients who wait for a person 60+ min -> ONE grouped reminder (PM 11.11: six separate «⏰» messages
  * came in the same minute as the shift list). Each request is reminded at most twice (after 1 h, then 3+ h later), urgent ones first;
@@ -270,7 +282,9 @@ export async function remindWaiting() {
     if (id) await prisma.staffQuestion.update({ where: { id: q.id }, data: { tgMessageId: id } }).catch(() => {});
   }
   const open = await prisma.handoff.findMany({
-    where: { status: "open", reminders: { lt: 2 }, createdAt: { lte: new Date(now - 60 * 60_000), gte: new Date(now - 5 * 86400_000) } },
+    // PM 26.12: two handoffs 14 min apart gave two «⏰» messages 15 min apart -> requests waiting 30+ min ride along with one that
+    // waits 60+ min (one message); nothing is sent until at least one request waits an hour.
+    where: { status: "open", reminders: { lt: 2 }, createdAt: { lte: new Date(now - 30 * 60_000), gte: new Date(now - 5 * 86400_000) } },
     orderBy: { createdAt: "asc" },
     include: { session: { select: { id: true, customerName: true, customerEmail: true, title: true, topic: true, messages: { orderBy: { createdAt: "desc" }, take: 1, select: { role: true, meta: true, createdAt: true } } } } },
   });
@@ -293,10 +307,11 @@ export async function remindWaiting() {
     return !(name && name.length > 3 && said.includes(name));
   });
   if (!fresh.length) return 0;
+  if (!fresh.some((h) => now - h.createdAt.getTime() >= 60 * 60_000)) return 0;
   due.length = 0;
   due.push(...fresh);
   due.sort((a, b) => Number(/^🔴/.test(b.summary)) - Number(/^🔴/.test(a.summary)));
-  const lines = due.map((h) => `${/^🔴/.test(h.summary) ? "🔴" : "•"} ${who(h.session)} · ${CHANNEL_RU[h.channel] ?? h.channel} · ждёт ${ago(h.createdAt)}\n  ${h.summary.replace(/^🔴\s*/, "").replace(/\s+/g, " ").slice(0, 140)}`);
+  const lines = due.map((h) => `${/^🔴/.test(h.summary) ? "🔴" : "•"} ${who(h.session)} · ${CHANNEL_RU[h.channel] ?? h.channel} · ждёт ${ago(h.createdAt)}\n  ${shortSummary(h.summary)}`);
   await notifyTeam(`⏰ Ждут ответа человека (${due.length}):\n${lines.join("\n")}\n\nОтветили — напишите мне «ответили …» или ответьте из Gmail, закрою сама.`);
   await prisma.handoff.updateMany({ where: { id: { in: due.map((h) => h.id) } }, data: { reminders: { increment: 1 }, remindedAt: new Date() } });
   return due.length;

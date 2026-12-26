@@ -688,3 +688,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 26.12 PM (~13:45Z, window 11:45-13:40Z): report Arina 11:52 Tallinn («за репост ивента промокод не нужен, человек не сделал feedback») -> Deisi saved the rule, but 15 min later
   FEEDBACK5 went out again for a story VIDEO nobody had checked (assess() treated «can't look» as good). stories.ts: the check now gives GOOD only for a story showing / reviewing
   something she bought (repost / event poster = no code) and reads the team's story rules; an unchecked video / failed check sends NO code - the card says so with the text to send.
+- 26.12 PM (~15:50Z, window 13:35-15:45Z): two «⏰ Ждут ответа» reminders 15 min apart (#2064 handoff 13:15, #2059 handoff 13:29) and each line cut at 140 chars
+  mid-sentence («…Финляндия): » - what to do was lost). remindWaiting: requests waiting 30+ min ride along with one waiting 60+ min (one message);
+  the line = the card's «Что сделать: …» (else the first part), cut at a word with «…» (teamOps shortSummary). Before 2 -> after 1. No admin reports
+  (Arina's shift report only); e-mails #2059 / #2064 answered by the team; calls 0; Meta 5 ACTIVE + payment, shop campaign 5,30 of 10 € today.
