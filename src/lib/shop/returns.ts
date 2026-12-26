@@ -123,7 +123,13 @@ export async function sweepReturnRequests() {
     const lang = LANG(o.customerLocale);
     const first = o.customer?.firstName || o.billingAddress?.firstName || "";
     let mailed = "";
-    if (o.email && !TEST_MAIL.test(o.email)) {
+    // PM 26.12 (#2059-R1): the client had explained the reason in her e-mail the day before (handoff open) AND in the request note -> the
+    // clarifying letter asked her again. No letter when her own note already explains it or she wrote to us about it in the last 7 days.
+    const explained = items.some((i) => (i.client_note || "").replace(/\s+/g, " ").trim().length >= 20);
+    const talked = o.email ? await prisma.chatSession.findFirst({ where: { customerEmail: { equals: o.email, mode: "insensitive" }, updatedAt: { gte: new Date(Date.now() - 7 * 864e5) } }, select: { id: true } }).catch(() => null) : null;
+    if (explained || talked) {
+      mailed = `\n✉️ Письмо с уточнением не отправлено: клиентка уже объяснила причину${talked ? " (переписка с ней уже идёт в почте)" : ""}.`;
+    } else if (o.email && !TEST_MAIL.test(o.email)) {
       const m = returnMail(lang, first, o.name, items);
       const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
       await prisma.setting.create({ data: { key: `outbox:${id}`, value: JSON.stringify({ to: o.email, subject: m.subject, text: m.text, sessionId: `return:${r.name}`, at: new Date().toISOString() }) } });

@@ -682,3 +682,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 22.12 PM (~21:50Z, window 19:45-21:45Z): web chat cmxyx9je (16:34) twice gave GALA-08 as a bare «https://deesse.ee» - the real handle is «gala-8» (siblings
   «gala-08mg-1»), Deisi wrote a near handle and guardLinks replaced it. guardLinks now maps a handle that differs only by leading zeros / a «-1» suffix to the ONE
   matching catalog product (test in widget-finnish). Team chat 19:45-21:45Z: 0 Deisi messages (Arina's shift report only); no admin reports; calls 0; Meta OK; Railway SUCCESS.
+- 26.12 PM (~09:50Z, window 07:45-09:45Z): return request #2059-R1 (08:17Z) - the automatic «уточните причину» letter asked the client again although she had explained
+  the reason in her e-mail of 25.12 (handoff open) and in the request note. sweepReturnRequests: no clarifying letter when a client note >= 20 chars explains it or there is
+  a chat with her e-mail in the last 7 days; the card says so. Team chat: 1 Deisi message (return card, needed); calls 0; Railway: no errors; Meta 5 accounts ACTIVE.
