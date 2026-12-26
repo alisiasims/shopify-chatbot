@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { parseFiles } from "@/lib/files";
 import { runAgent } from "@/lib/shop/agent";
 import { SHOP_PERSONA_NAME } from "@/lib/default-prompts";
-import { notifyTeam } from "@/lib/notify";
+import { notifyTeam, notifyTeamId } from "@/lib/notify";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -120,17 +120,33 @@ export async function POST(request: Request) {
 
     const persona = await prisma.systemPrompt.findUnique({ where: { name: SHOP_PERSONA_NAME } });
     const reply = await runAgent({ ...session, systemPrompt: persona ? { name: persona.name, content: persona.content } : null }, okFiles);
-    await prisma.message.create({ data: { sessionId: session.id, role: "assistant", content: reply.text, meta: reply.meta } });
-    await prisma.chatSession.update({ where: { id: session.id }, data: { updatedAt: new Date() } });
+    // PM 26.12 (#2059, 18:04): Deisi's answer failed, the mail got no draft AND no open request - so no reminder and not in the shift list.
+    // A failed answer is now an open request with a card; nothing is stored as if we had answered.
+    const offline = reply.meta.engine !== "claude" && !reply.meta.skip;
+    await prisma.message.create({ data: { sessionId: session.id, role: "assistant", content: offline ? "SKIP" : reply.text, meta: reply.meta } });
+    await prisma.chatSession.update({ where: { id: session.id }, data: { updatedAt: new Date(), ...(offline ? { needsHuman: true } : {}) } });
+    if (offline) {
+      await failedAnswer(session.id, `${b.fromName || ""} <${fromEmail}>`.trim(), subject, text);
+      return NextResponse.json({ action: "skip", category: "assistant_offline" });
+    }
 
     if (reply.meta.skip?.category === "invoice") return NextResponse.json(await invoice(b, fromEmail, subject, reply.meta.skip.reason));
     if (reply.meta.skip || reply.text.trim() === "SKIP") return NextResponse.json({ action: "skip", category: reply.meta.skip?.category ?? "other" });
-    if (reply.meta.engine !== "claude") return NextResponse.json({ action: "skip", category: "assistant_offline" });
     return NextResponse.json({ action: "draft", text: reply.text, handoff: Boolean(reply.meta.handoff) });
   } catch (e) {
     console.error("[email]", e);
     return NextResponse.json({ error: "failed" }, { status: 500 });
   }
+}
+
+/** Deisi could not write an answer: the letter waits for a person (card + reminders + shift list), unless a request is already open. */
+async function failedAnswer(sessionId: string, contact: string, subject: string, text: string) {
+  const open = await prisma.handoff.findFirst({ where: { sessionId, status: "open" } });
+  if (open) return;
+  const summary = `Что сделать: ответить клиенту самим из Gmail, черновика от Дейси нет. Письмо «${subject.slice(0, 100)}»: ${text.replace(/\s+/g, " ").slice(0, 500)}`;
+  const h = await prisma.handoff.create({ data: { sessionId, channel: "email", reason: "other", summary, contact: contact.slice(0, 200) } });
+  const id = await notifyTeamId(`🛍 Магазин DEESSE · почта\n${summary}\n👤 ${contact}`, undefined, [[{ text: "✅ Ответили / готово", callback_data: `hd:${h.id}` }]]);
+  if (id) await prisma.handoff.update({ where: { id: h.id }, data: { notified: true, tgMessageId: id } });
 }
 
 async function otherChatsOf(email: string, exceptId: string): Promise<string> {

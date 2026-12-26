@@ -695,3 +695,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 26.12 ~18:15 owner («снова заполнена память и дейси не отвечает клиентам?»): not storage. E-mail #2059 (18:04) got no draft: the answer came back empty (1600 tokens,
   thinking counts) -> the final-answer pass changed the system prompt -> Claude API 400 «Invalid signature in thinking block». llm.ts withoutThinking(): thinking blocks
   are dropped in the final pass and on such a 400 (asked again); chat / e-mail budget 4000 tokens. Log «[llm] thinking blocks dropped». Team asked to answer #2059.
+- 26.12 PM (~20:40, owner «как работает дейси магазина?»): a FAILED e-mail answer (engine offline / empty) left the letter without a draft and without an open request, so no
+  reminder and no shift-list line (#2059, 18:04). /api/email failedAnswer(): open handoff + one card, stored as SKIP (never «assistant is offline» as our answer or draft).
+  One-off fix:open_request_2059_2026-12-26 opens the request for that letter silently.

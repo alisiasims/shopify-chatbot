@@ -469,6 +469,19 @@ export function startTeamTimer() {
         where: { approved: true, createdAt: { gte: new Date("2026-11-25T00:00:00Z") }, OR: ["advent", "адвент", "advendi", "окошк"].flatMap((w) => [{ answer: { contains: w, mode: "insensitive" as const } }, { question: { contains: w, mode: "insensitive" as const } }]) },
         data: { approved: false },
       }).then((r) => console.log(`[team] advent examples switched off ${r.count}`)).catch((e) => console.error("[team] advent examples", e));
+      // PM 26.12: the #2059 letter of 18:04 (failed answer) had no open request -> one without a new message (the team was told at 18:12);
+      // it now gets the usual reminders and stands in the next shift list, unless the team has answered from Gmail meanwhile.
+      if (await once("fix:open_request_2059_2026-12-26")) void (async () => {
+        const sessionId = "cmy2ut0vn003hn31yzm3kney2";
+        const since = new Date("2026-12-26T16:04:00Z");
+        const answered = await prisma.message.count({ where: { sessionId, role: "assistant", createdAt: { gte: since }, meta: { path: ["engine"], equals: "team" } } });
+        const open = await prisma.handoff.count({ where: { sessionId, status: "open" } });
+        if (!answered && !open) {
+          await prisma.handoff.create({ data: { sessionId, channel: "email", reason: "return_exchange", notified: true, summary: "Что сделать: ответить на письмо от 26.12 18:04 по заказу #2059. Клиентка выбрала другие вещи (куртка M, леггинсы M) и спрашивает про разницу 11 €. Она пишет, что поняла нас так, будто деньги мы не вернём, хотя 25.12 просила возврат: напишите ей ясно, можно ли вернуть деньги, и ответьте про обмен." } });
+          await prisma.chatSession.update({ where: { id: sessionId }, data: { needsHuman: true } });
+        }
+        console.log(`[team] #2059 request: team answers ${answered}, open ${open}`);
+      })().catch((e) => console.error("[team] #2059 request", e));
       if (await once("fix:smm_bag_swap_2026-12-01")) void import("./smm").then((m) => m.fixBagSwap0112()).catch((e) => console.error("[smm] bag swap", e));
       if (await once("fix:cost_sync_2026-11-26")) void import("./costSync").then((m) => m.costSyncOnce()).catch((e) => console.error("[cost-sync]", e));
       // owner 16.12: Pleaser supplier stock -> which sizes can be ordered on the site (Pleaser updates ~22:00 / 02:00 Tallinn); first run 3 min after start

@@ -305,6 +305,8 @@ export async function runAgent(session: SessionForAgent, files: IncomingFile[] =
   }
 
   if (!text || (ctx.out.skip && channel !== "email" && ctx.out.skip.category === "spam")) text = ctx.out.skip ? "SKIP" : OFFLINE_TEXT[lang] ?? OFFLINE_TEXT.en;
+  // PM 26.12: an empty answer must not become a Gmail draft «our assistant is offline» - the e-mail route hands it to a person instead
+  if (channel === "email" && text === (OFFLINE_TEXT[lang] ?? OFFLINE_TEXT.en)) return { text, meta: { engine: "offline", model, error: "empty answer" } };
 
   let cards: ProductCard[] = [];
   if (shopMode) {
