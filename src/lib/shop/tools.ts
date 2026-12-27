@@ -616,7 +616,10 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       const head = urgent
         ? `🔴 СРОЧНО · Магазин DEESSE · ${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${REASON_RU[str(input.reason)] ?? str(input.reason)}${openBefore ? ` · клиент пишет повторно, ждёт уже ${waited} ч` : ""}\nАрина, Юлия — посмотрите, пожалуйста, в первую очередь.`
         : `🛍 Магазин DEESSE · ${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${REASON_RU[str(input.reason)] ?? str(input.reason)}`;
-      const cardText = `${head}\n${summary.replace(/^🔴\s*/, "")}\n👤 ${contact || [session.customerName, session.customerEmail].filter(Boolean).join(", ") || "контакта пока нет"}${link}`;
+      // PM 27.12: the phone she left with save_contact stays on the card (a re-edit of the card dropped it)
+      const savedPhone = (await prisma.setting.findUnique({ where: { key: `phone:${ctx.sessionId}` } }).catch(() => null))?.value ?? "";
+      const who = contact || [session.customerName, session.customerEmail].filter(Boolean).join(", ");
+      const cardText = `${head}\n${summary.replace(/^🔴\s*/, "")}\n👤 ${[who, savedPhone && !who.includes(savedPhone) ? `тел. ${savedPhone}` : ""].filter(Boolean).join(", ") || "контакта пока нет"}${link}`;
       const keyboard = [[{ text: "✅ Ответили / готово", callback_data: `hd:${handoff.id}` }]];
       let edited = false;
       if (freshCard && openBefore?.tgMessageId) {
@@ -726,6 +729,26 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
             text: `❓ Дейси спрашивает (${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${s.customerName || s.customerEmail || s.title.slice(0, 40)}):\n${open.question}\n${contactLine}${link}\n\n↩️ Ответьте ОТВЕТОМ (reply) на это сообщение — Дейси сама напишет клиенту.`.slice(0, 3900),
           }).catch(() => null);
           merged = Boolean(r?.ok) || /not modified/i.test(String(r?.description ?? ""));
+        }
+      }
+      // PM 27.12 (IG cmy5plb8: handoff card 10:32 + «📞 Клиентка оставила контакт» 10:35 = two team messages for one client): an open request
+      // of this chat whose card is fresh (< 60 min) gets the contact on THAT card (edited), no new message.
+      if (!merged) {
+        const h = await prisma.handoff.findFirst({ where: { sessionId: ctx.sessionId, status: "open" }, orderBy: { createdAt: "desc" } });
+        if (h?.tgMessageId && Date.now() - h.createdAt.getTime() < 60 * 60_000) {
+          const target = await telegramTarget().catch(() => null);
+          if (target) {
+            const contact = [s.customerName, phone, s.customerEmail].filter(Boolean).join(", ");
+            if (contact) await prisma.handoff.update({ where: { id: h.id }, data: { contact } }).catch(() => null);
+            const urgent = /^🔴/.test(h.summary ?? "");
+            const head = `${urgent ? "🔴 СРОЧНО · " : "🛍 "}Магазин DEESSE · ${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${REASON_RU[h.reason] ?? h.reason}${urgent ? "\nАрина, Юлия — посмотрите, пожалуйста, в первую очередь." : ""}`;
+            const r = await tg("editMessageText", {
+              chat_id: target.chatId, message_id: h.tgMessageId, disable_web_page_preview: true,
+              text: `${head}\n${String(h.summary ?? "").replace(/^🔴\s*/, "")}\n👤 ${contact || h.contact || "контакта пока нет"}\n${contactLine}${link}`.slice(0, 3900),
+              reply_markup: { inline_keyboard: [[{ text: "✅ Ответили / готово", callback_data: `hd:${h.id}` }]] },
+            }).catch(() => null);
+            merged = Boolean(r?.ok) || /not modified/i.test(String(r?.description ?? ""));
+          }
         }
       }
       if (!merged) await notifyTeam(

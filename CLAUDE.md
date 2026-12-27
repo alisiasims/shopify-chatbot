@@ -710,3 +710,5 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   4 answers (name + e-mail asked 3 times). /api/meta: after waiting for the answer in progress a newer message of the burst answers everything; a text she already
   sent in the last 15 min that got an answer is a resend - no new answer (log «[meta] resent text»). Handoff open (urgent card), team knows. Other chats correct
   (#1871 tracking, #2064 «Okay» SKIP). No admin reports; calls 0 (shop); Meta 5 ACTIVE + payment, shop campaign 6,52 of 10 € yesterday; Railway SUCCESS e387d45.
+  Team chat: the same client got the handoff card 10:32 + «📞 Клиентка оставила контакт» 10:35 -> save_contact adds the contact to a fresh (< 60 min) open
+  handoff card (edited), and the handoff card keeps the saved phone. Before 2 messages -> after 1.
