@@ -706,3 +706,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   with an order no. closes when the order is shipped after it; a visit task 2 days after its date -> status «expired» (not counted as done); exchange:<order> closes the
   request when Shopify shows the swap and PAID. (4) team corrections (/fix, add_rule) now reach the PHONE agent: voice/init dynamic variable team_rules (without story /
   e-mail rules). Tests: tests/cases.test.mjs. Log «[case] …», «[voice-init] shop … rules=N». Not yet seen on a real client.
+- 27.12 PM (~11:50Z, window 26.12 21:45Z - 27.12 11:45Z): IG cmy5plb8 (#1940 broken strap) - text, photos, the SAME text again and a screenshot within a minute got
+  4 answers (name + e-mail asked 3 times). /api/meta: after waiting for the answer in progress a newer message of the burst answers everything; a text she already
+  sent in the last 15 min that got an answer is a resend - no new answer (log «[meta] resent text»). Handoff open (urgent card), team knows. Other chats correct
+  (#1871 tracking, #2064 «Okay» SKIP). No admin reports; calls 0 (shop); Meta 5 ACTIVE + payment, shop campaign 6,52 of 10 € yesterday; Railway SUCCESS e387d45.

@@ -177,6 +177,21 @@ async function handle(channel: "instagram" | "messenger", ev: MetaEvent) {
     return; // a later message of the same burst answers everything
   }
   for (let i = 0; busy.has(session.id) && i < 120; i++) await sleep(1000);
+  // PM 27.12 (IG cmy5plb8: text + photos + the SAME text again + a screenshot in 1 min -> 4 answers, «name and e-mail?» asked 3 times):
+  // (1) after waiting for the answer in progress, a newer message of the burst answers everything; (2) a text she already sent in the last
+  // 15 min that got an answer is a resend - no new answer for it (photos of it are carried to the next answer).
+  const newer = await prisma.message.findFirst({ where: { sessionId: session.id, role: "user", createdAt: { gt: mine.createdAt } }, select: { content: true, attachments: true, meta: true } });
+  if (newer && !((newer.meta ?? {}) as { storyMention?: boolean }).storyMention && ((Array.isArray(newer.attachments) && newer.attachments.length > 0) || !emojiOnly(newer.content))) {
+    if (files.length) carried.set(session.id, [...(carried.get(session.id) ?? []), ...files]);
+    return;
+  }
+  if (!files.length && text.trim().length >= 20) {
+    const same = await prisma.message.findFirst({ where: { sessionId: session.id, role: "user", id: { not: mine.id }, content: text, createdAt: { gt: new Date(Date.now() - 15 * 60000) } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } });
+    if (same && (await prisma.message.findFirst({ where: { sessionId: session.id, role: "assistant", createdAt: { gt: same.createdAt, lt: mine.createdAt } }, select: { id: true } }))) {
+      console.log("[meta] resent text, already answered - no new answer");
+      return;
+    }
+  }
   busy.add(session.id);
   try {
     const all = [...(carried.get(session.id) ?? []), ...files];
