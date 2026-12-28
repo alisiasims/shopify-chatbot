@@ -329,8 +329,9 @@ export async function goneModelsOnSite(text: string): Promise<string> {
 }
 
 /** PM 15.12: a carrier's letter (Nova Post, DPD, Omniva …) names only the tracking number -> the order behind it, for the team's card. */
-async function parcelOrders(text: string): Promise<string> {
-  const codes = [...new Set(text.toUpperCase().match(/\b(?:[A-Z]{2,4}\d{8,18}[A-Z]{0,2}|\d{14})\b/g) ?? [])].slice(0, 3);
+export async function parcelOrders(text: string): Promise<string> {
+  // PM 28.12: Smartpost codes are 12 digits (701528888208)
+  const codes = [...new Set(text.toUpperCase().match(/\b(?:[A-Z]{2,4}\d{8,18}[A-Z]{0,2}|\d{14}|\d{12})\b/g) ?? [])].slice(0, 3);
   const lines: string[] = [];
   for (const c of codes) {
     const w = await prisma.shipmentWatch.findFirst({ where: { OR: [{ parcelId: c }, { trackingLink: { contains: c } }] }, select: { orderRef: true } }).catch(() => null);
@@ -631,6 +632,17 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       }
       const sentId = edited ? null : await notifyTeamId(cardText, undefined, keyboard);
       if (sentId) await prisma.handoff.update({ where: { id: handoff.id }, data: { notified: true, tgMessageId: sentId } });
+      // PM 28.12: a «📞 Клиентка оставила контакт» card of this chat from the last 10 min is withdrawn - this card shows the contact
+      if (sentId || edited) {
+        const cc = await prisma.setting.findUnique({ where: { key: `contact_card:${ctx.sessionId}` } }).catch(() => null);
+        const c = cc ? (() => { try { return JSON.parse(cc.value) as { id: number; at: string }; } catch { return null; } })() : null;
+        if (c?.id && Date.now() - new Date(c.at).getTime() < 10 * 60_000 && (savedPhone || session.customerEmail || email)) {
+          const target = await telegramTarget().catch(() => null);
+          const r = target ? await tg("deleteMessage", { chat_id: target.chatId, message_id: c.id }).catch(() => null) : null;
+          if (r?.ok) console.log("[handoff] contact card withdrawn, on the request card now");
+        }
+        if (cc) await prisma.setting.delete({ where: { key: `contact_card:${ctx.sessionId}` } }).catch(() => null);
+      }
       const hasContact = Boolean(email || session.customerEmail);
       return JSON.stringify({
         ok: true,
@@ -751,10 +763,15 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
           }
         }
       }
-      if (!merged) await notifyTeam(
-        `📞 Клиентка ${how ? `просит связаться ${how}` : "оставила контакт"} (${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${s.customerName || s.title.slice(0, 40)}): ${[phone, email].filter(Boolean).join(", ")}` +
-          (open ? `\nВопрос: ${open.question.slice(0, 300)}` : "") + link,
-      );
+      if (!merged) {
+        const cardId = await notifyTeamId(
+          `📞 Клиентка ${how ? `просит связаться ${how}` : "оставила контакт"} (${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${s.customerName || s.title.slice(0, 40)}): ${[phone, email].filter(Boolean).join(", ")}` +
+            (open ? `\nВопрос: ${open.question.slice(0, 300)}` : "") + link,
+        );
+        // PM 28.12 (IG cmy2rzou: «📞 Клиентка просит связаться» 08:47:41.1 + handoff card 08:47:41.4 = two messages for one client):
+        // the handoff of the same turn comes AFTER the contact -> remember this card, handoff_to_human withdraws it (its card has the contact)
+        if (cardId) await prisma.setting.upsert({ where: { key: `contact_card:${ctx.sessionId}` }, create: { key: `contact_card:${ctx.sessionId}`, value: JSON.stringify({ id: cardId, at: new Date().toISOString() }) }, update: { value: JSON.stringify({ id: cardId, at: new Date().toISOString() }) } }).catch(() => null);
+      }
       return JSON.stringify({ ok: true, note: `Saved and the team has it. Tell her in one line: a manager will contact her ${how || "soon"}${email ? "; if she closes the site, the answer also comes to her e-mail" : ""}.` });
     }
     case "add_team_task": {

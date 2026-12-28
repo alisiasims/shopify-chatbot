@@ -5,8 +5,19 @@
 import { prisma } from "@/lib/prisma";
 import { notifyTeam } from "@/lib/notify";
 import { teamAnswer } from "@/lib/shop/team";
+import { parcelOrders } from "@/lib/shop/tools";
 
 const ANNOUNCEMENTS: { id: string; text?: string; make?: () => Promise<string> }[] = [
+  {
+    // PM 28.12: Smartpost SMS 09:30Z to Deisi's shop number (delivery failed, parcel goes back after the storage period) had no card
+    id: "2026-12-28-smartpost-failed-701528888208",
+    make: async () => {
+      await prisma.setting.upsert({ where: { key: "parcel_sms:701528888208" }, create: { key: "parcel_sms:701528888208", value: new Date().toISOString() }, update: {} }).catch(() => null);
+      const order = await parcelOrders("701528888208").catch(() => "");
+      return "📦 Курьер: посылка не доставлена (701528888208)\nSmartpost прислал SMS на номер Дейси: доставка не удалась; чтобы посылка не ушла обратно отправителю после срока хранения, нужно связаться с Smartpost (6011000, klienditeenindus@smartposti.com)." +
+        order + "\nСвяжитесь, пожалуйста, с клиенткой / Smartpost. Если уже решили — ничего делать не нужно.";
+    },
+  },
   {
     // PM 16.12: the partner asked 15.12 03:39Z until what time she can come today (night card + 15:00 list of 15.12); our answer is not visible to Deisi
     id: "2026-12-16-partner-pickup-tonight",

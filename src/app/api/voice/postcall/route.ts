@@ -8,6 +8,7 @@
 import { createHmac, timingSafeEqual } from "crypto";
 import { callActions, callText, wantsCallback, claimCall, dropHangups, markCallSidDone, notePhoneDay, mergeIntoHandoffCard, queueHangup, releaseCall, reportCall, toRussian } from "@/lib/shop/callReport";
 import { notifyTeam } from "@/lib/notify";
+import { parcelOrders } from "@/lib/shop/tools";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -144,6 +145,20 @@ export async function POST(req: Request) {
     return Response.json({ ok: true, studio: true });
   }
   await notePhoneDay("shop", isSms ? "sms" : "call", hungUpEarly ? "положили трубку на приветствии" : autoSms ? `авто-SMS: ${title}` : title);
+  // PM 28.12 (shop SMS conv_6401maxz: Smartpost «delivery failed, call 6011000 or the parcel goes back to the sender») - an automatic SMS,
+  // so no card, but somebody must act. A courier SMS about a FAILED delivery / return to sender -> ONE team card with the order (once per code).
+  if (autoSms && /\b(fail\w*|unsuccessful|could ?n[o']t be|not) (to )?deliver|\breturn\w* to (the )?sender|storage (period|time)|will be (sent |returned )?back/i.test(sumAll)) {
+    const code = (sumAll.match(/\b(?:[A-Z]{2,4}\d{8,18}[A-Z]{0,2}|\d{12,14})\b/) || [""])[0];
+    const key = `parcel_sms:${code || d.conversation_id}`;
+    const seen = await prisma.setting.findUnique({ where: { key } }).catch(() => null);
+    if (!seen) {
+      await prisma.setting.create({ data: { key, value: new Date().toISOString() } }).catch(() => null);
+      const order = code ? await parcelOrders(code).catch(() => "") : "";
+      const sumRu = await toRussian(sumAll.slice(0, 600), "summary").catch(() => sumAll.slice(0, 600));
+      await notifyTeam(`📦 Курьер: посылка не доставлена${code ? ` (${code})` : ""}\n${sumRu}${order}\nСвяжитесь, пожалуйста, с клиенткой / курьерской службой, пока посылка не ушла обратно.`);
+    }
+    return Response.json({ ok: true, sms: "parcel_failed" });
+  }
   if (autoSms) return Response.json({ ok: true, sms: "automated" });
   if (isSms) {
     if (await claimCall(d.conversation_id)) {
