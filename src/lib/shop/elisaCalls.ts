@@ -135,7 +135,7 @@ The transcript is automatic (speakers S0/S1, Estonian or Russian, may be garbled
 Хорошо: <1 short line, or «—»>
 Улучшить: <1-2 concrete points for the admin, or «—»>
 Для Дейси: <a question / answer pattern Deisi should learn from this call, or «—»>
-Обещание: <what the STUDIO promised the caller to do later (call back, check and tell, send a link / invoice / info) and by when, in one line; «—» if nothing was promised or it was done in the call>
+Обещание: <what the STUDIO promised a CLIENT (or a would-be client) to do later (call back, check and tell, send a link / invoice / info) and by when, in one line; «—» if nothing was promised, it was done in the call, or the other side is NOT a client (a supplier, partner, landlord, service company, trainer or other staff - that is the studio's own work, not a client promise)>
 Never copy phone numbers, e-mails or health details.`;
 
 /** owner 20.12 (call review: 21 calls with «перезвоню / уточню и сообщу», one kept nobody's word and the client asked for a refund):
@@ -150,6 +150,9 @@ function callStartMs(meta: Record<string, string>): number {
 async function promiseCard(rec: Rec) {
   const prom = (String(rec.review || "").match(/^Обещание:\s*(.+)$/m) || [])[1]?.trim() || "";
   if (!prom || /^[—–-]/.test(prom) || /^нет\b/i.test(prom)) return;
+  // PM 28.12: an admin's call to a SUPPLIER (repeat order, discount) came as «Обещание клиенту» while the team already had it as a task
+  const topic0 = (String(rec.review || "").match(/^Тема:\s*(.+)$/m) || [])[1] || "";
+  if (/поставщик|арендодател|бухгалтер|подрядчик/i.test(topic0 + " " + prom)) { console.log("[elisa-calls] promise not to a client, no card", rec.base.slice(-30)); return; }
   const at = callStartMs(rec.meta || {});
   if (!at || Date.now() - at > 36 * 3600e3) return;
   const m = rec.meta || {};

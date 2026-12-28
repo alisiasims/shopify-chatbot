@@ -720,3 +720,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   -> no card, nobody would act. postcall: a courier SMS about a FAILED delivery / return to sender -> ONE card «📦 Курьер: посылка не доставлена» with the order (parcelOrders,
   now also 12-digit Smartpost codes; Setting parcel_sms:<code>); this one sent by announce «2026-12-28-smartpost-failed-701528888208». 6bd6a9e, Railway SUCCESS.
   Other chats OK (#2059 urgent repeat card - team knows; collab Connection Studio card). No admin reports; Meta 5 ACTIVE + payment, shop campaign 11,73 of 10 € yesterday.
+- 28.12 PM (~11:45Z, window 09:45-11:45Z): Elisa call card «🔁 Обещание клиенту» came for an admin's call to a SUPPLIER (repeat order; the team already had it as a task in the chat).
+  REVIEW «Обещание» = only a promise to a client / would-be client (supplier, partner, landlord, staff -> «—»); promiseCard skips a topic / promise naming a supplier / landlord /
+  accountant / contractor (log «[elisa-calls] promise not to a client»). Shop: no new chats / calls / admin reports; Meta 5 ACTIVE, shop campaign 11,73 of 10 € yesterday.
