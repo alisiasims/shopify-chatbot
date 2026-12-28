@@ -9,6 +9,15 @@ import { parcelOrders } from "@/lib/shop/tools";
 
 const ANNOUNCEMENTS: { id: string; text?: string; make?: () => Promise<string> }[] = [
   {
+    // PM 28.12: Yuliia 16:02 Tallinn asked Deisi to wait 15 min on Instagram; Deisi said she can't and made a task - built the same day (f7213e7)
+    id: "2026-12-28-team-pause-yuliia",
+    make: async () => {
+      await prisma.teamTask.updateMany({ where: { status: "open", text: { contains: "пауз" }, createdAt: { gte: new Date("2026-12-28T13:00:00Z") } },
+        data: { status: "done", doneBy: "PM", doneAt: new Date() } }).catch(() => null);
+      return "Юлия, пауза в Instagram и Messenger включена: в часы шоурума, если в чате за последние 3 ч уже писал кто-то из вас, я жду 15 минут после сообщения клиентки. Ответите вы — я молчу, нет — отвечаю сама. Задачу про паузу закрыла.";
+    },
+  },
+  {
     // PM 28.12: Smartpost SMS 09:30Z to Deisi's shop number (delivery failed, parcel goes back after the storage period) had no card
     id: "2026-12-28-smartpost-failed-701528888208",
     make: async () => {

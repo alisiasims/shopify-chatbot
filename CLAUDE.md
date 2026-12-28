@@ -728,3 +728,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   the last 3 h, Deisi waits 15 min (Setting meta_team_pause_min; 0 = off) after a client's message: the team answers -> she stays silent; nobody answers -> she answers
   (api/meta teamHold, log «[meta] team pause: team|newer»). A pause cut by a restart -> ONE card «⏰ Клиентка ждёт ответа в Instagram» (teamOps lostHolds, Setting
   meta_hold:<session>). Chats the team has not touched and all chats outside showroom hours are answered at once as before. Not yet seen on a real chat.
+- 28.12 PM (~15:50Z, window 13:45-15:45Z): report Yuliia 16:02 Tallinn («Дейзи, ты можешь ждать 15 минут…» in the team chat) -> Deisi said «сама не могу» + made a task; the team pause was built
+  the same afternoon (f7213e7) but nobody told her. One-off announce «2026-12-28-team-pause-yuliia» answers her and closes that task. Other chats OK (#2059 exchange drafts + one urgent card,
+  #1940 urgent repeat - team knows; Olga high-heels stock e-mail answered by the team). Calls 0; Meta 5 accounts ACTIVE, shop campaign 5,76 of 10 € today; Railway SUCCESS f7213e7.
