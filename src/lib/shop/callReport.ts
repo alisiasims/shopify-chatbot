@@ -23,7 +23,10 @@ export async function toRussian(text: string, kind: "summary" | "title" = "summa
   // PM 12.12 (shop admin 14:25 Tallinn «что это значит Silent user engagement»): the 21:00 phone summary showed ElevenLabs' ENGLISH call titles
   const system = kind === "title"
     ? "Translate this short title of a phone call / SMS into plain Russian for the shop team (2-6 words, what happened in the call, e.g. «Silent user engagement» -> «Звонивший молчал», «Courier notification» -> «Уведомление курьера»). Keep names, product names, order numbers. Answer with ONE line: the translation only, no comments, no second try."
-    : "Translate the phone call summary into natural, short Russian for the shop team. Keep names, numbers, product names, order numbers. Answer with the translation only.";
+    : "Translate the phone call summary into natural, short Russian for the shop team. Keep names, numbers, product names, order numbers. " +
+      // PM 28.12 (studio card conv 28.12 09:35: «перенести занятие…, так как она заболела» went to the admins' chat): GDPR - no health details in cards
+      "GDPR: never write health details (illness, injury, pregnancy, symptoms, diagnoses, medication): write only «не может прийти» / «по личной причине». " +
+      "Answer with the translation only.";
   const res = await callClaude({
     system,
     messages: [{ role: "user", content: text.slice(0, 3000) }],
