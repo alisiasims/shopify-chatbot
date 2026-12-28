@@ -734,3 +734,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 28.12 PM (~17:45Z, window 15:45-17:45Z): report Yuliia 18:15 Tallinn («Mario Mang ответила» about the shift list's «🤝 Сотрудничество, не просмотрено») -> Deisi «открытого запроса не было»
   and the collab offer stayed unreviewed (back in the next shift list). close_waiting now also finds unreviewed collaboration chats of the last 10 days (sets reviewedAt).
   Other team-chat lines OK (task summary on request, story-mention card); calls 0; Meta 5 ACTIVE, shop campaign 6,73 of 10 € today.
+- 28.12 PM (~19:45Z, window 17:45-19:45Z): IG cmy7njug - Deisi said «Yes, we ship worldwide, India included» (knowledge «Worldwide shipping»), the client then found no India at
+  checkout. knowledge DELIVERY: outside EU / NO / CH / UK / UA / USA / CA never confirm a country before delivery_options shows an option; none -> say so + ask_team (d5efad6).
+  The team has her open ask_team question (India shipping). Phone prompt not changed (no such calls). Other chats OK (beginner pole shoes EN, HCR giveaway winner -> ask_team +
+  e-mail, Pleaser QC letter SKIP + task, bikini-fitness ET e-mail). No admin reports; calls 0; Meta 5 ACTIVE + payment.
