@@ -211,7 +211,9 @@ async function teamTool(name: string, input: Record<string, unknown>, ctx: ToolC
       const open = await prisma.handoff.findMany({ where: { status: "open", sessionId: { not: null } }, include: { session: { select: { id: true, customerName: true, customerEmail: true, title: true } } } });
       // 21.11 (Юлия: «Закрой задачу "не проходит код подарочной карты"» -> 6 tool rounds, no result): a chat can be «ждёт человека»
       // (needsHuman) without an open handoff, and a quoted chat title matched several clients by one common word.
-      const waiting = await prisma.chatSession.findMany({ where: { needsHuman: true }, select: { id: true, customerName: true, customerEmail: true, title: true } });
+      // PM 28.12 (Юлия 18:15 «Mario Mang ответила» about the shift list's «🤝 Сотрудничество, не просмотрено: Mario Mang» -> «открытого запроса не было»,
+      // the line would come back next shift): an unreviewed collaboration offer of the last 10 days can be closed too (sets reviewedAt).
+      const waiting = await prisma.chatSession.findMany({ where: { OR: [{ needsHuman: true }, { topic: "collab", reviewedAt: null, createdAt: { gte: new Date(Date.now() - 10 * 86400e3) } }] }, select: { id: true, customerName: true, customerEmail: true, title: true } });
       const sessions = new Map<string, string>();
       const hay = new Map<string, string>();
       for (const h of open) {

@@ -731,3 +731,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 28.12 PM (~15:50Z, window 13:45-15:45Z): report Yuliia 16:02 Tallinn («Дейзи, ты можешь ждать 15 минут…» in the team chat) -> Deisi said «сама не могу» + made a task; the team pause was built
   the same afternoon (f7213e7) but nobody told her. One-off announce «2026-12-28-team-pause-yuliia» answers her and closes that task. Other chats OK (#2059 exchange drafts + one urgent card,
   #1940 urgent repeat - team knows; Olga high-heels stock e-mail answered by the team). Calls 0; Meta 5 accounts ACTIVE, shop campaign 5,76 of 10 € today; Railway SUCCESS f7213e7.
+- 28.12 PM (~17:45Z, window 15:45-17:45Z): report Yuliia 18:15 Tallinn («Mario Mang ответила» about the shift list's «🤝 Сотрудничество, не просмотрено») -> Deisi «открытого запроса не было»
+  and the collab offer stayed unreviewed (back in the next shift list). close_waiting now also finds unreviewed collaboration chats of the last 10 days (sets reviewedAt).
+  Other team-chat lines OK (task summary on request, story-mention card); calls 0; Meta 5 ACTIVE, shop campaign 6,73 of 10 € today.
