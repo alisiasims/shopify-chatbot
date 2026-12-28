@@ -714,3 +714,9 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   handoff card (edited), and the handoff card keeps the saved phone. Before 2 messages -> after 1.
 - 28.12 PM (~07:45Z): studio call card (conv_8601) said «так как она заболела» - callReport.toRussian now drops health details in the translated summary (45600bd).
   Shop: no new chats / calls / admin reports overnight; #1940 / #1972 handoffs open with cards.
+- 28.12 PM (~09:50Z, window 07:45-09:45Z): (1) IG cmy2rzou (strips exchange) - save_contact + handoff_to_human in one turn gave «📞 Клиентка просит связаться» and 0.3 s later
+  the handoff card (it already shows the contact). save_contact keeps its card id (Setting contact_card:<session>); a handoff of the same chat within 10 min deletes that card
+  (log «[handoff] contact card withdrawn»). Before 2 -> after 1. (2) Smartpost SMS conv_6401maxz «delivery failed, the parcel goes back after the storage period» was an auto-SMS
+  -> no card, nobody would act. postcall: a courier SMS about a FAILED delivery / return to sender -> ONE card «📦 Курьер: посылка не доставлена» with the order (parcelOrders,
+  now also 12-digit Smartpost codes; Setting parcel_sms:<code>); this one sent by announce «2026-12-28-smartpost-failed-701528888208». 6bd6a9e, Railway SUCCESS.
+  Other chats OK (#2059 urgent repeat card - team knows; collab Connection Studio card). No admin reports; Meta 5 ACTIVE + payment, shop campaign 11,73 of 10 € yesterday.
