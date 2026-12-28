@@ -712,3 +712,5 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   (#1871 tracking, #2064 «Okay» SKIP). No admin reports; calls 0 (shop); Meta 5 ACTIVE + payment, shop campaign 6,52 of 10 € yesterday; Railway SUCCESS e387d45.
   Team chat: the same client got the handoff card 10:32 + «📞 Клиентка оставила контакт» 10:35 -> save_contact adds the contact to a fresh (< 60 min) open
   handoff card (edited), and the handoff card keeps the saved phone. Before 2 messages -> after 1.
+- 28.12 PM (~07:45Z): studio call card (conv_8601) said «так как она заболела» - callReport.toRussian now drops health details in the translated summary (45600bd).
+  Shop: no new chats / calls / admin reports overnight; #1940 / #1972 handoffs open with cards.
