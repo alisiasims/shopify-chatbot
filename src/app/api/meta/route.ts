@@ -8,6 +8,7 @@ import { saveExample } from "@/lib/shop/learning";
 import { metaAutoSend, sendMeta } from "@/lib/shop/meta";
 import { emojiOnly, handleStoryMention } from "@/lib/shop/stories";
 import { logReviewEvents } from "@/lib/shop/metaReview";
+import { showroomOpen } from "@/lib/shop/teamOps";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -91,6 +92,29 @@ async function learnFromTeam(channel: "instagram" | "messenger", ev: MetaEvent) 
     .map((m) => m.content)
     .join("\n");
   if (question) await saveExample(question, text, `${channel}_team`, null, `${channel}:${ev.message!.mid ?? Date.now()}`);
+}
+
+async function teamHold(sessionId: string, messageId: string, since: Date): Promise<"go" | "team" | "newer"> {
+  if (!showroomOpen()) return "go";
+  const set = await prisma.setting.findUnique({ where: { key: "meta_team_pause_min" } }).catch(() => null);
+  const minutes = set ? Number(set.value) : 15;
+  if (!(minutes > 0) || minutes > 60) return "go";
+  const lastTeam = await prisma.message.findFirst({ where: { sessionId, role: "assistant", meta: { path: ["engine"], equals: "team" }, createdAt: { gt: new Date(Date.now() - 3 * 3600_000) } }, select: { id: true } });
+  if (!lastTeam) return "go";
+  const key = `meta_hold:${sessionId}`;
+  await prisma.setting.upsert({ where: { key }, update: { value: since.toISOString() }, create: { key, value: since.toISOString() } }).catch(() => {});
+  const until = Date.now() + minutes * 60_000;
+  while (Date.now() < until) {
+    await sleep(20_000);
+    if (await prisma.message.findFirst({ where: { sessionId, role: "assistant", createdAt: { gt: since } }, select: { id: true } })) {
+      await prisma.setting.delete({ where: { key } }).catch(() => {});
+      return "team"; // a person answered (the team's echo is stored ~8 s after it is sent)
+    }
+    if (await prisma.message.findFirst({ where: { sessionId, role: "user", id: { not: messageId }, createdAt: { gt: since } }, select: { id: true } })) return "newer"; // her next message waits and answers for both
+    if (!showroomOpen()) break; // the shift ended: nobody will answer by hand
+  }
+  await prisma.setting.delete({ where: { key } }).catch(() => {});
+  return "go";
 }
 
 /** The shop's own Instagram account id (recipient of Instagram DMs); kept for the start check and read once with instagram_basic. */
@@ -191,6 +215,15 @@ async function handle(channel: "instagram" | "messenger", ev: MetaEvent) {
       console.log("[meta] resent text, already answered - no new answer");
       return;
     }
+  }
+  // Owner 28.12 (Yuliia: «поставь Дейзи паузу на ответ в Инстаграм, чтобы когда мы на смене, мы имели возможность продолжить переписку …
+  // 15 минут достаточно»; the studio's rule since 18.11): a chat where a person of the team wrote in the last 3 h, during showroom hours ->
+  // Deisi waits (Setting meta_team_pause_min, default 15; 0 = off). The team answers -> she stays silent; nobody answers -> she answers.
+  const held = await teamHold(session.id, mine.id, mine.createdAt);
+  if (held !== "go") {
+    if (files.length && held === "newer") carried.set(session.id, [...(carried.get(session.id) ?? []), ...files]);
+    console.log(`[meta] team pause: ${held}`);
+    return;
   }
   busy.add(session.id);
   try {

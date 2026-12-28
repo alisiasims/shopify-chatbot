@@ -723,3 +723,8 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 28.12 PM (~11:45Z, window 09:45-11:45Z): Elisa call card «🔁 Обещание клиенту» came for an admin's call to a SUPPLIER (repeat order; the team already had it as a task in the chat).
   REVIEW «Обещание» = only a promise to a client / would-be client (supplier, partner, landlord, staff -> «—»); promiseCard skips a topic / promise naming a supplier / landlord /
   accountant / contractor (log «[elisa-calls] promise not to a client»). Shop: no new chats / calls / admin reports; Meta 5 ACTIVE, shop campaign 11,73 of 10 € yesterday.
+- 28.12 TEAM PAUSE on Instagram / Messenger (owner «магазин сейчас не так как студия работает?»; Yuliia: «поставь Дейзи паузу на ответ в Инстаграм, чтобы когда мы на
+  смене, мы имели возможность продолжить переписку … 15 минут достаточно»): the studio's rule in the shop. In showroom hours, in a chat where a person of the team wrote in
+  the last 3 h, Deisi waits 15 min (Setting meta_team_pause_min; 0 = off) after a client's message: the team answers -> she stays silent; nobody answers -> she answers
+  (api/meta teamHold, log «[meta] team pause: team|newer»). A pause cut by a restart -> ONE card «⏰ Клиентка ждёт ответа в Instagram» (teamOps lostHolds, Setting
+  meta_hold:<session>). Chats the team has not touched and all chats outside showroom hours are answered at once as before. Not yet seen on a real chat.

@@ -21,6 +21,20 @@ function tallinn() {
   const dow = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
   return { dow, hour: Number(get("hour")), minute: Number(get("minute")), date: `${get("year")}-${get("month")}-${get("day")}` };
 }
+/** A team pause (api/meta teamHold) that outlived its time: the server restarted while Deisi was waiting, so nobody answered. One card to the team. */
+async function lostHolds() {
+  const rows = await prisma.setting.findMany({ where: { key: { startsWith: "meta_hold:" } }, take: 20 });
+  for (const row of rows) {
+    const since = new Date(row.value);
+    if (!(Date.now() - since.getTime() > 25 * 60_000)) continue;
+    await prisma.setting.delete({ where: { key: row.key } }).catch(() => {});
+    const sessionId = row.key.slice("meta_hold:".length);
+    if (await prisma.message.findFirst({ where: { sessionId, role: "assistant", createdAt: { gt: since } }, select: { id: true } })) continue;
+    const session = await prisma.chatSession.findUnique({ where: { id: sessionId }, select: { channel: true, title: true } });
+    await notifyTeam(`⏰ Клиентка ждёт ответа в ${session?.channel === "messenger" ? "Messenger" : "Instagram"} с ${since.toLocaleTimeString("ru-RU", { timeZone: "Europe/Tallinn", hour: "2-digit", minute: "2-digit" })} — ответьте ей, пожалуйста.${process.env.APP_URL ? `\n${process.env.APP_URL}/inbox?chat=${sessionId}` : ""}`);
+    console.log("[meta-hold] lost hold reported");
+  }
+}
 export function showroomOpen() {
   const t = tallinn();
   const h = SHOWROOM[t.dow];
@@ -431,6 +445,7 @@ export function startTeamTimer() {
       }
       if (t.hour >= 10 && t.hour < 20) await taskReminders(t.date).catch((e) => console.error("[team] task reminders", e));   // PM 04.12 (Юлия «напомни через неделю о 7м пункте»)
       await import("./callReport").then((m) => m.missedCalls()).catch((e) => console.error("[missed-call]", e));   // PM 21.11
+      await lostHolds().catch((e) => console.error("[meta-hold]", e));   // 28.12: a team pause cut by a restart must not leave a client without an answer
       await watchDraftPayments().catch((e) => console.error("[draft watch]", e));
       // owner 27.12: tasks and exchanges that Shopify proves done close by themselves
       if (tallinn().minute % 30 < 5) await import("./cases").then((m) => m.sweepCases()).catch((e) => console.error("[case] sweep", e));
