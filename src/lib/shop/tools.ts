@@ -891,7 +891,12 @@ export function sameTopic(a: string, b: string): boolean {
   const A = words(a), B = words(b);
   if (A.size < 4 || B.size < 4) return false;
   const shared = [...B].filter((w) => A.has(w)).length;
-  return shared >= 5 && shared / Math.min(A.size, B.size) >= 0.45;
+  if (shared >= 5 && shared / Math.min(A.size, B.size) >= 0.45) return true;
+  // PM 29.12 14:04: three HCR-winner questions worded differently got three «⏰» reminders in one second - the same rare name in
+  // capitals (HCR, a model code) in both + 3 shared words is the same matter.
+  const caps = (t: string) => new Set((t.match(/\b[A-Z][A-Z0-9]{2,}\b/g) ?? []).filter((w) => !["DEESSE", "EUR", "SMS", "PDF"].includes(w)));
+  const ca = caps(a);
+  return shared >= 3 && [...caps(b)].some((w) => ca.has(w));
 }
 
 /** PM 21.12: an addition to an open team question whose words are (almost) all in the question already adds nothing. */

@@ -9,6 +9,7 @@ import { prisma } from "@/lib/prisma";
 import { notifyTeam, notifyTeamId, telegramTarget, tg } from "@/lib/notify";
 import { admin, adminReady, recentDrafts } from "./shopify";
 import { weeklyTeamFeedback } from "./teamFeedback";
+import { sameTopic } from "./tools";
 
 const CHANNEL_RU: Record<string, string> = { web: "сайт", instagram: "Instagram", messenger: "Messenger", email: "почта" };
 
@@ -296,10 +297,21 @@ export async function remindWaiting() {
     orderBy: { createdAt: "asc" },
     take: 5,
   }).catch(() => []);
+  // PM 29.12: questions of several chats about the same thing (three HCR winners) = ONE reminder; a reply to it answers them all
+  // (questionsFor finds every question with that tgMessageId).
+  const groups: { id: string; question: string; createdAt: Date }[][] = [];
   for (const q of asked) {
-    if (!(await once(`sq_remind:${q.id}`))) continue;
-    const id = await notifyTeamId(`⏰ Клиент ждёт ответа на вопрос Дейси (${ago(q.createdAt)}). Ответьте на ЭТО сообщение — Дейси сама напишет клиенту:\n${q.question.slice(0, 700)}`);
-    if (id) await prisma.staffQuestion.update({ where: { id: q.id }, data: { tgMessageId: id } }).catch(() => {});
+    const g = groups.find((x) => x.some((y) => sameTopic(y.question, q.question)));
+    if (g) g.push(q); else groups.push([q]);
+  }
+  for (const g of groups) {
+    const fresh: typeof g = [];
+    for (const q of g) if (await once(`sq_remind:${q.id}`)) fresh.push(q);
+    if (!fresh.length) continue;
+    const q = g[0];
+    const more = g.length > 1 ? `\n➕ Тот же вопрос ещё в ${g.length - 1} ${g.length - 1 === 1 ? "чате" : "чатах"} — один ответ закроет все.` : "";
+    const id = await notifyTeamId(`⏰ Клиент ждёт ответа на вопрос Дейси (${ago(q.createdAt)}). Ответьте на ЭТО сообщение — Дейси сама напишет клиенту:\n${q.question.slice(0, 700)}${more}`);
+    if (id) await prisma.staffQuestion.updateMany({ where: { id: { in: g.map((x) => x.id) } }, data: { tgMessageId: id } }).catch(() => {});
   }
   const open = await prisma.handoff.findMany({
     // PM 26.12: two handoffs 14 min apart gave two «⏰» messages 15 min apart -> requests waiting 30+ min ride along with one that
