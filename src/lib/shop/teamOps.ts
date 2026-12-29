@@ -22,6 +22,7 @@ function tallinn() {
   const dow = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
   return { dow, hour: Number(get("hour")), minute: Number(get("minute")), date: `${get("year")}-${get("month")}-${get("day")}` };
 }
+const LOST_HOLD_ACK = /^(спасибо|спс|благодарю|ок|окей|хорошо|понятно|ясно|поняла|супер|отлично|ait[aä]h|t[aä]nan|selge|okei|thanks|thank you|ok|okay|great|got it|kiitos)[\s!.,)❤️❣️💕💗🙏👍😊🥰🌹🫶]*$/iu;
 /** A team pause (api/meta teamHold) that outlived its time: the server restarted while Deisi was waiting, so nobody answered. One card to the team. */
 async function lostHolds() {
   const rows = await prisma.setting.findMany({ where: { key: { startsWith: "meta_hold:" } }, take: 20 });
@@ -31,6 +32,9 @@ async function lostHolds() {
     await prisma.setting.delete({ where: { key: row.key } }).catch(() => {});
     const sessionId = row.key.slice("meta_hold:".length);
     if (await prisma.message.findFirst({ where: { sessionId, role: "assistant", createdAt: { gt: since } }, select: { id: true } })) continue;
+    // PM 29.12 (IG #1972, 18:05 Tallinn: «⏰ Клиентка ждёт ответа» for her «Спасибо» after the team's answer): a thanks / ok needs no answer - no card
+    const last = await prisma.message.findFirst({ where: { sessionId, role: "user" }, orderBy: { createdAt: "desc" }, select: { content: true, attachments: true } });
+    if (last && !(Array.isArray(last.attachments) && last.attachments.length) && LOST_HOLD_ACK.test(last.content.trim())) { console.log("[meta-hold] lost hold on a thanks - no card"); continue; }
     const session = await prisma.chatSession.findUnique({ where: { id: sessionId }, select: { channel: true, title: true } });
     await notifyTeam(`⏰ Клиентка ждёт ответа в ${session?.channel === "messenger" ? "Messenger" : "Instagram"} с ${since.toLocaleTimeString("ru-RU", { timeZone: "Europe/Tallinn", hour: "2-digit", minute: "2-digit" })} — ответьте ей, пожалуйста.${process.env.APP_URL ? `\n${process.env.APP_URL}/inbox?chat=${sessionId}` : ""}`);
     console.log("[meta-hold] lost hold reported");

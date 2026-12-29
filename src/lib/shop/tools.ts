@@ -606,7 +606,10 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       const freshCard = Boolean(openBefore?.tgMessageId) && Date.now() - (openBefore?.createdAt.getTime() ?? 0) < 60 * 60_000;
       // owner 27.12: ONE case per client - the same client already waiting in another channel is folded into this request
       const merged = await mergeClientCase({ sessionId: ctx.sessionId, email: email || session.customerEmail, order, channelRu: (c) => CHANNEL_RU[c] ?? c }).catch((e) => (console.error("[case] merge", e), null));
-      const urgent = Boolean(input.urgent) || (Boolean(openBefore) && !freshCard) || /^🔴/.test(openBefore?.summary ?? "") || (merged ? Date.now() - merged.since.getTime() > 60 * 60_000 : false);
+      // PM 29.12 (IG #1940, 17:07): the team had answered at 14:23 and the client asked a NEW question -> «🔴 СРОЧНО · клиент пишет повторно, ждёт уже 55 ч»
+      // (counted from the request opened 27.12). A team message after the request opened = the client is not «waiting N h»: a normal card, waited from it.
+      const teamSince = openBefore ? await prisma.message.findFirst({ where: { sessionId: ctx.sessionId, role: "assistant", meta: { path: ["engine"], equals: "team" }, createdAt: { gt: openBefore.createdAt } }, orderBy: { createdAt: "desc" }, select: { createdAt: true } }) : null;
+      const urgent = Boolean(input.urgent) || (!teamSince && ((Boolean(openBefore) && !freshCard) || /^🔴/.test(openBefore?.summary ?? ""))) || (merged ? Date.now() - merged.since.getTime() > 60 * 60_000 : false);
       const summary = `${urgent ? "🔴 " : ""}${str(input.summary).replace(/^🔴\s*/, "")}${merged ? `\n${merged.line}` : ""}`.slice(0, 1500);
       const handoff = openBefore
         ? await prisma.handoff.update({ where: { id: openBefore.id }, data: { reason: str(input.reason) || openBefore.reason, summary, contact: contact ?? openBefore.contact } })
@@ -615,8 +618,8 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       const link = appUrl() ? `\n${appUrl()}/inbox?chat=${ctx.sessionId}` : "";
       const waited = openBefore ? Math.round((Date.now() - openBefore.createdAt.getTime()) / 3600_000) : 0;
       const head = urgent
-        ? `🔴 СРОЧНО · Магазин DEESSE · ${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${REASON_RU[str(input.reason)] ?? str(input.reason)}${openBefore ? ` · клиент пишет повторно, ждёт уже ${waited} ч` : ""}\nАрина, Юлия — посмотрите, пожалуйста, в первую очередь.`
-        : `🛍 Магазин DEESSE · ${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${REASON_RU[str(input.reason)] ?? str(input.reason)}`;
+        ? `🔴 СРОЧНО · Магазин DEESSE · ${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${REASON_RU[str(input.reason)] ?? str(input.reason)}${openBefore && !teamSince ? ` · клиент пишет повторно, ждёт уже ${waited} ч` : ""}\nАрина, Юлия — посмотрите, пожалуйста, в первую очередь.`
+        : `🛍 Магазин DEESSE · ${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${REASON_RU[str(input.reason)] ?? str(input.reason)}${teamSince ? " · новый вопрос после ответа команды" : ""}`;
       // PM 27.12: the phone she left with save_contact stays on the card (a re-edit of the card dropped it)
       const savedPhone = (await prisma.setting.findUnique({ where: { key: `phone:${ctx.sessionId}` } }).catch(() => null))?.value ?? "";
       const who = contact || [session.customerName, session.customerEmail].filter(Boolean).join(", ");

@@ -751,3 +751,8 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   «asked» (a later reply to the old ⏰ card would make Deisi write to the client again; the weekly feedback counts them as unanswered). learnFromTeam: a team message in a client
   chat closes that chat's open questions (status answered, by «команда в чате», log «[meta] team answered in the chat»). #1972 (repair 20 €): team asked for the IBAN, Deisi
   confirmed it after the 15-min team pause - OK. No admin reports to Deisi; calls: 1 courier SMS (no card); Meta 5 ACTIVE, shop campaign 7,62 of 10 € today.
+- 29.12 PM (~17:50Z, window 15:45-17:45Z): (1) IG #1940 - the team answered 14:23, the client asked a NEW question (refund instead of repair) 17:07 -> «🔴 СРОЧНО · клиент пишет повторно,
+  ждёт уже 55 ч» (counted from the request opened 27.12). handoff_to_human: a team message after the request opened = normal card «новый вопрос после ответа команды», no «ждёт N ч».
+  (2) IG #1972: the 15:50 deploy cut a team pause on her «Спасибо» -> «⏰ Клиентка ждёт ответа в Instagram» at 16:05 nobody needed. lostHolds: no card when her last message is a thanks / ok.
+  Team chat 15:45-17:45Z: 4 Deisi messages (lost-hold card, invoice paid #2075, #1940 urgent) -> 1 needless. Yuliia moved shop talk with the admins into this chat (17:29) - Deisi stayed silent, OK.
+  Calls (shop) 0; Meta 5 accounts ACTIVE + payment, shop campaign 8,77 of 10 € today.
