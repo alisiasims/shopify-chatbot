@@ -10,7 +10,11 @@ import { metaAutoSend, sendMeta } from "./meta";
 import { learnProductFact } from "./productFacts";
 
 export async function questionFor(tgMessageId: number) {
-  return prisma.staffQuestion.findFirst({ where: { tgMessageId, status: "asked" } });
+  return prisma.staffQuestion.findFirst({ where: { tgMessageId, status: "asked" }, orderBy: { createdAt: "asc" } });
+}
+/** PM 29.12: one card may carry the same question of several chats (ask_team sameTopic) - the team's reply answers all of them. */
+export async function questionsFor(tgMessageId: number) {
+  return prisma.staffQuestion.findMany({ where: { tgMessageId, status: "asked" }, orderBy: { createdAt: "asc" } });
 }
 
 export async function answerFromTeam(questionId: string, answer: string, by: string) {

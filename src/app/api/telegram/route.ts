@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { botToken, teamLog, tg, webhookSecret } from "@/lib/notify";
 import { addRule, disableRule, importMetaHistory, listRules } from "@/lib/shop/learning";
 import { teamAnswer } from "@/lib/shop/team";
-import { answerFromTeam, questionFor } from "@/lib/shop/staff";
+import { answerFromTeam, questionFor, questionsFor } from "@/lib/shop/staff";
 
 let me: { id: number; username: string; can_read_all_group_messages?: boolean } | null = null;
 async function bot() {
@@ -99,10 +99,16 @@ export async function POST(request: Request) {
       const by = [m.from?.first_name, m.from?.last_name].filter(Boolean).join(" ") || "коллега";
       const thread = m.is_topic_message && m.message_thread_id ? { message_thread_id: m.message_thread_id } : {};
       after(async () => {
-        const result = await answerFromTeam(asked.id, text, by).catch((e) => {
-          console.error("[telegram] staff answer", e);
-          return "⚠️ Не получилось ответить клиенту — ответьте сами.";
-        });
+        // PM 29.12: the same question of other chats rides on this card (HCR winners x3) -> one reply answers every chat
+        const all = await questionsFor(asked.tgMessageId ?? m.reply_to_message?.message_id ?? 0).catch(() => [asked]);
+        const results: string[] = [];
+        for (const q of all.length ? all : [asked]) {
+          results.push(await answerFromTeam(q.id, text, by).catch((e) => {
+            console.error("[telegram] staff answer", e);
+            return "⚠️ Не получилось ответить клиенту — ответьте сами.";
+          }));
+        }
+        const result = results.join("\n\n");
         const r = await tg("sendMessage", { chat_id: m.chat.id, ...thread, reply_parameters: { message_id: m.message_id }, text: result.slice(0, 3900) });
         if (r.ok) await teamLog("out", result, "Deisi");
       });

@@ -704,6 +704,27 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
         return JSON.stringify({ ok: true, already_asked: true, note: "The team was already asked about this client and has not answered yet. Do NOT ask again. Tell the client honestly that a colleague is checking and you will write here as soon as they answer; meanwhile help with anything you can yourself." });
       }
       if (open) await prisma.staffQuestion.update({ where: { id: open.id }, data: { status: "superseded" } });
+      // PM 29.12 (team chat 28.12 19:29 / 20:34 / 22:20: three cards «как получить приз HCR» for three winners): the same question of ANOTHER chat
+      // that is still open (< 24 h, has a card) -> this chat rides on that card (edited «➕ тот же вопрос: …»), one team reply answers all
+      const others = await prisma.staffQuestion.findMany({ where: { status: "asked", sessionId: { not: ctx.sessionId }, tgMessageId: { not: null }, createdAt: { gte: new Date(Date.now() - 24 * 3600_000) } }, orderBy: { createdAt: "desc" }, take: 20 });
+      const twin = others.find((o) => sameTopic(o.question, q));
+      if (twin?.tgMessageId) {
+        const target = await telegramTarget().catch(() => null);
+        const who = `${CHANNEL_RU[ctx.channel] ?? ctx.channel} · ${s?.customerName || s?.customerEmail || s?.title?.slice(0, 40) || "клиент"}`;
+        const riders = await prisma.staffQuestion.count({ where: { tgMessageId: twin.tgMessageId, status: "asked" } });
+        const card = await prisma.teamLog.findFirst({ where: { dir: "out", text: { contains: twin.question.slice(0, 60) } }, orderBy: { createdAt: "desc" }, select: { text: true } }).catch(() => null);
+        if (target && card?.text) {
+          const base = card.text.replace(/\n\n↩️[\s\S]*$/, "");
+          const r = await tg("editMessageText", { chat_id: target.chatId, message_id: twin.tgMessageId, disable_web_page_preview: true,
+            text: `${base}\n➕ Тот же вопрос: ${who}${riders > 1 ? ` (всего чатов: ${riders + 1})` : ""}\n\n↩️ Ответьте ОТВЕТОМ (reply) на это сообщение — Дейси сама напишет всем этим клиентам.`.slice(0, 3900) }).catch(() => null);
+          if (r?.ok || /not modified/i.test(String(r?.description ?? ""))) {
+            await prisma.teamLog.updateMany({ where: { dir: "out", text: card.text }, data: { text: `${base}\n➕ Тот же вопрос: ${who}` } }).catch(() => null);
+            await prisma.staffQuestion.create({ data: { sessionId: ctx.sessionId, question: q, tgMessageId: twin.tgMessageId } });
+            console.log("[ask_team] same question as an open card, merged");
+            return JSON.stringify({ ok: true, note: "The team already has this very question from another client (same card) - their answer comes here too. Tell the client in one short line that you are checking with a colleague and will write back here soon." });
+          }
+        }
+      }
       // owner 20.11: the file the client sent (screenshot / photo) opens from the team card too (inbox login)
       const withFiles = await prisma.message.findMany({ where: { sessionId: ctx.sessionId, role: "user", createdAt: { gte: new Date(Date.now() - 6 * 3600_000) } }, orderBy: { createdAt: "desc" }, take: 6, select: { attachments: true } });
       const fileLinks = appUrl()
@@ -861,6 +882,16 @@ export function sameTask(prev: string, next: string): boolean {
   const b = words(next);
   if (!b.length) return true;
   return b.filter((w) => a.has(w)).length / b.length >= 0.5;
+}
+
+/** PM 29.12: two team questions of different chats about the same thing (most significant words shared, 5+ of them). */
+export function sameTopic(a: string, b: string): boolean {
+  const stop = new Set(["клиен", "клиентк", "пишет", "instag", "спраши", "магази", "deesse", "нашем", "наш", "она", "как", "что", "это", "для", "или", "кто", "когда", "какой", "какие", "нужны", "данные"]);
+  const words = (t: string) => new Set((t.toLowerCase().match(/[\p{L}\d]{3,}/gu) ?? []).map((w) => w.slice(0, 6)).filter((w) => !stop.has(w)));
+  const A = words(a), B = words(b);
+  if (A.size < 4 || B.size < 4) return false;
+  const shared = [...B].filter((w) => A.has(w)).length;
+  return shared >= 5 && shared / Math.min(A.size, B.size) >= 0.45;
 }
 
 /** PM 21.12: an addition to an open team question whose words are (almost) all in the question already adds nothing. */

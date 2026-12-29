@@ -738,3 +738,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   checkout. knowledge DELIVERY: outside EU / NO / CH / UK / UA / USA / CA never confirm a country before delivery_options shows an option; none -> say so + ask_team (d5efad6).
   The team has her open ask_team question (India shipping). Phone prompt not changed (no such calls). Other chats OK (beginner pole shoes EN, HCR giveaway winner -> ask_team +
   e-mail, Pleaser QC letter SKIP + task, bikini-fitness ET e-mail). No admin reports; calls 0; Meta 5 ACTIVE + payment.
+- 29.12 PM (~07:50Z, window 28.12 21:45Z - 29.12 07:45Z): the 3rd HCR-giveaway winner (22:20Z) got its own «❓ Дейси спрашивает» card - the team had the SAME question twice
+  already (19:29Z, 20:34Z), none answered. ask_team: an open question of ANOTHER chat (< 24 h) about the same thing (tools.ts sameTopic: 5+ significant words shared, >= 45 %)
+  -> no new card, the old card is edited «➕ Тот же вопрос: <chat>», a staffQuestion with the same tgMessageId; the team's ONE reply answers every chat (route questionsFor).
+  Log «[ask_team] same question as an open card, merged». Not yet seen live. Team chat otherwise: #1972 urgent card 05:35Z (silent at night, needed). Calls 0; Meta 5 ACTIVE + payment.
