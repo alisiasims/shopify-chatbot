@@ -747,3 +747,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   reminder per matter («➕ Тот же вопрос ещё в N чатах»), all of them get its tgMessageId, so one reply answers every chat. sameTopic also matches a shared capitals name
   (HCR, a model code) + 3 shared words. Before 4 -> after 2. Arina 13:41 (Raspberry biker shorts reserved by phone, not in the showroom): stock data, not Deisi - she answered
   with similar shorts in stock and «fix the Shopify count». Calls: 1 (Estonian, 3 items reserved - OK), 1 courier SMS. Meta 5 ACTIVE, shop 6,33 of 10 € today.
+- 29.12 PM (~15:50Z, window 14:20-15:45Z): the team answered the 3 HCR winners and the India client IN the Instagram chats (15:09-15:15), but Deisi's ask_team questions stayed
+  «asked» (a later reply to the old ⏰ card would make Deisi write to the client again; the weekly feedback counts them as unanswered). learnFromTeam: a team message in a client
+  chat closes that chat's open questions (status answered, by «команда в чате», log «[meta] team answered in the chat»). #1972 (repair 20 €): team asked for the IBAN, Deisi
+  confirmed it after the 15-min team pause - OK. No admin reports to Deisi; calls: 1 courier SMS (no card); Meta 5 ACTIVE, shop campaign 7,62 of 10 € today.

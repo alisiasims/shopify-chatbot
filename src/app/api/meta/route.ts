@@ -85,6 +85,10 @@ async function learnFromTeam(channel: "instagram" | "messenger", ev: MetaEvent) 
   const recent = await prisma.message.findMany({ where: { sessionId: session.id }, orderBy: { createdAt: "desc" }, take: 10 });
   if (recent.some((m) => m.role === "assistant" && (m.meta as { engine?: string } | null)?.engine !== "team" && norm(m.content).includes(norm(text)))) return; // our own reply
   await prisma.message.create({ data: { sessionId: session.id, role: "assistant", content: text, meta: { engine: "team" } } });
+  // PM 29.12 (HCR winners x3, India shipping): the team answered the clients in the chat itself, Deisi's ask_team questions stayed «asked» ->
+  // a later reply to the old card would make Deisi write to the client again and the weekly feedback counts them as unanswered.
+  const closed = await prisma.staffQuestion.updateMany({ where: { sessionId: session.id, status: "asked" }, data: { status: "answered", answer: text.slice(0, 2000), by: "команда в чате", answeredAt: new Date() } }).catch(() => ({ count: 0 }));
+  if (closed.count) console.log(`[meta] team answered in the chat, questions closed ${closed.count}`);
   const question = recent
     .reverse()
     .filter((m) => m.role === "user")
