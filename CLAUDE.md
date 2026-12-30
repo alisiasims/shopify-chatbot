@@ -763,3 +763,8 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   (only OPEN / INVOICE_SENT drafts tagged deisi) + findOrdersForTeam falls back to the 50 newest drafts (9cdd025). skip_email partner from @deesse.ee / @deessestudio.ee = internal,
   no task / card (accountant's payment order with a client IBAN), tasks mask IBANs. IG: a bare thanks / ok to a team message gets no Deisi answer after the team pause (6213f24).
   callReport.cleanTranslation: «Исправление …: <text>» replaces the previous line. Calls 0 (shop); Meta 5 ACTIVE.
+- 30.12 PM (~17:50Z, window 15:45-17:45Z): web chat (Romania, XS trousers by 05.01) got ask_team 15:54 + a team task 15:55; Yuliia closed the task 15:55 (handled on WhatsApp), the
+  question stayed open -> «⏰ Клиент ждёт» 16:57, her reply «пообщалась … можно закрыть задачу» -> Deisi still wrote to the client. Now a closed task closes that chat's open
+  questions (24 h), and «пообщалась / связалась / можно закрыть задачу / talked / close the task» = the colleague handled it, Deisi stays silent (staff.ts saidDone). Before 4
+  messages for one matter -> after 2. Weekly feedback told the team to give #1919's client the note date 17.12.2026 (passed): a passed note date now says «уже прошла — уточните
+  новую у поставщика» (teamFeedback datePassed). Calls: 1 hang-up (card OK). Meta 5 ACTIVE + payment, shop campaign 7,25 of 10 € today. Railway SUCCESS.

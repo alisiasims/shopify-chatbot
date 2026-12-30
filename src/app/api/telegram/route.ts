@@ -287,6 +287,14 @@ async function teamDone(update: Update) {
 async function closeItem(kind: string, id: string, who: string) {
   if (kind === "td") {
     const t = await prisma.teamTask.updateMany({ where: { id, status: "open" }, data: { status: "done", doneAt: new Date(), doneBy: who } });
+    // PM 30.12 (web chat, Romania XS trousers): ask_team + a task for the same chat; the task was closed 15:55, the question stayed
+    // open -> «⏰ Клиент ждёт» at 16:57 and Deisi wrote to the client after Yuliia's «можно закрыть задачу». A closed task of a chat
+    // closes that chat's open questions of the last 24 h (the colleague handled the client herself).
+    if (t.count) {
+      const task = await prisma.teamTask.findUnique({ where: { id }, select: { sessionId: true } }).catch(() => null);
+      if (task?.sessionId) await prisma.staffQuestion.updateMany({ where: { sessionId: task.sessionId, status: "asked", createdAt: { gte: new Date(Date.now() - 24 * 3600_000) } },
+        data: { status: "answered", answer: "задача выполнена командой", by: who, answeredAt: new Date() } }).catch(() => {});
+    }
     return t.count ? "Задача выполнена" : "";
   }
   if (kind === "hd") {

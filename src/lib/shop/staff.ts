@@ -24,7 +24,10 @@ export async function answerFromTeam(questionId: string, answer: string, by: str
   // owner 12.12 (web cmxkfee7: Yuliia answered the client herself in /inbox, then wrote «Ответила сама» to Deisi's question -> Deisi
   // sent the same answer again): when a colleague says she already answered, or a team message is in the chat after the question,
   // Deisi does not write to the client.
-  const saidDone = /(ответил[аи]?|написал[аи]?)\s+(сама|сам|уже|клиент)|уже\s+(ответил|написал)|already\s+(answered|replied)|i\s+(answered|replied)|vastasin|kirjutasin/i.test(answer);
+  // PM 30.12 (Yuliia «Я пообщалась с клиентов в What's App можно закрыть задачу» -> Deisi still wrote to the client): talked / contacted /
+  // «close the task» also mean the colleague handled it.
+  const saidDone = /(ответил[аи]?|написал[аи]?)\s+(сама|сам|уже|клиент)|уже\s+(ответил|написал)|already\s+(answered|replied)|i\s+(answered|replied)|vastasin|kirjutasin/i.test(answer)
+    || /(пообщал|поговорил|связал|созвонил|переписал)[аи]?с[ья]|можно\s+закр|закр(ой|ыть|ываю)\s+(задач|запрос|вопрос)|(talked|spoke|contacted)\b|close\s+(the\s+)?(task|request)|r[aä]äkisin|suhtlesin/i.test(answer);
   const teamAfter = await prisma.message.findFirst({ where: { sessionId: session.id, role: "assistant", createdAt: { gte: q.createdAt } }, orderBy: { createdAt: "desc" }, select: { meta: true } })
     .then((m) => { const mt = (m?.meta ?? {}) as { engine?: string; by?: string }; return mt.engine === "team" || mt.by === "team"; }).catch(() => false);
   if (saidDone || teamAfter) {

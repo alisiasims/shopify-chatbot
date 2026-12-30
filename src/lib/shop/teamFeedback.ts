@@ -28,6 +28,16 @@ const day = (d: Date | string) => new Date(d).toLocaleDateString("ru-RU", { time
 export const nothingToShip = (o: Pick<OrderNode, "cancelledAt" | "displayFinancialStatus" | "currentSubtotalLineItemsQuantity">) =>
   !!o.cancelledAt || /^(REFUNDED|VOIDED)$/.test(o.displayFinancialStatus ?? "") || o.currentSubtotalLineItemsQuantity === 0;
 // the team already wrote the supplier's date into the order note («ждем 12/17/2026»)
+/** «12/17/2026», «17.12.2026», «17.12» -> true when that day is before today (US m/d/y when the first number > 12 is impossible as a month). */
+export function datePassed(d: string, now = new Date()) {
+  const p = d.split(/[./-]/).map(Number); if (p.length < 2 || p.some(isNaN)) return false;
+  const [a, b] = p; let y = p[2]; if (!y) y = now.getFullYear(); if (y < 100) y += 2000;
+  const sep = d.match(/[./-]/)?.[0];
+  const [mon, dd] = sep === "/" ? (a > 12 ? [b, a] : [a, b]) : (b > 12 ? [a, b] : [b, a]);
+  const noYear = !p[2]; const t = new Date(Date.UTC(y, mon - 1, dd)); if (noYear && now.getTime() - t.getTime() > 120 * 864e5) t.setUTCFullYear(y + 1);
+  const today = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  return t.getTime() < today.getTime();
+}
 const noteDate = (note: string | null) => (note ?? "").match(/жд[её]м\D{0,15}(\d{1,4}[./-]\d{1,2}(?:[./-]\d{2,4})?)/i)?.[1] ?? "";
 
 async function shopFacts(since: Date) {
@@ -49,7 +59,9 @@ async function shopFacts(since: Date) {
     webOrders: web.length,
     avgHoursToShipWeb: avgShip,
     webNotShippedOver2Days: waitingWeb.map((o) => `${o.name} (${day(o.createdAt)})`),
-    preordersOver10Days: oldPre.map((o) => `${o.name} (${day(o.createdAt)}${noteDate(o.note) ? `, в заметке заказа уже есть дата поставки: ${noteDate(o.note)}` : ""})`).reverse(),
+    // PM 30.12: «#1919 … сообщите клиентке ориентировочную дату 17.12.2026» on 30.12 - a note date that has passed is not a date to give
+    preordersOver10Days: oldPre.map((o) => { const nd = noteDate(o.note); const past = nd && datePassed(nd);
+      return `${o.name} (${day(o.createdAt)}${nd ? (past ? `, дата поставки в заметке (${nd}) уже прошла — уточните у поставщика новую` : `, в заметке заказа уже есть дата поставки: ${nd}`) : ""})`; }).reverse(),
   };
 }
 
@@ -98,7 +110,7 @@ Format exactly:
 1. ... 2. ... (1-4 numbered points, each = a concrete action for the team: unanswered questions of Deisi (list them shortly), clients waiting for a person more than a day, old pre-orders to check with the supplier and tell the clients an estimated date, web orders not shipped, open tasks older than 3 days).
 If there is really nothing to improve, write «Что улучшить: на этой неделе замечаний нет 🙌».
 Rules: use ONLY the facts given, never invent numbers or names. Never write about Deisi's improvements, new abilities or how the bot works - only what the team did and what it must do. No e-mails or phone numbers. Max ~1300 characters.
-Open tasks: mention ONLY those listed in tasksOpenOver3Days; newer open tasks are normal, say nothing about them or about the 3-day limit. A pre-order with a supplier date in its note: ask only to tell the client that date, not to ask the supplier again.`;
+Open tasks: mention ONLY those listed in tasksOpenOver3Days; newer open tasks are normal, say nothing about them or about the 3-day limit. A pre-order with a supplier date in its note: ask only to tell the client that date, not to ask the supplier again - unless the line says that date has passed: then ask to get a new date from the supplier.`;
 
 export async function weeklyTeamFeedback() {
   const since = new Date(Date.now() - 7 * D);
