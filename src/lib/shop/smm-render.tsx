@@ -99,7 +99,7 @@ async function assetPhoto(id?: string) {
 async function coverPhoto(handle: string | undefined, fallback: string | null) {
   const p = handle ? (await getCatalog().catch(() => [])).find((x) => x.handle === handle) : null;
   const urls = [...new Set([...(p?.images ?? []), ...(fallback ? [fallback] : [])])].slice(0, 6);
-  let best: { url: string; full: boolean; bg: string; score: number } | null = null;
+  let best: { url: string; full: boolean; bg: string; score: number; calmTop: boolean } | null = null;
   for (const [i, url] of urls.entries()) {
     try {
       const u = new URL(url);
@@ -111,15 +111,31 @@ async function coverPhoto(handle: string | undefined, fallback: string | null) {
       const e = [at(2, 2), at(info.width - 3, 2), at(2, info.height - 3), at(info.width - 3, info.height - 3)];
       const spread = Math.max(...[0, 1, 2].map((c) => Math.max(...e.map((x) => x[c])) - Math.min(...e.map((x) => x[c]))));
       const avg = [0, 1, 2].map((c) => Math.round(e.reduce((s, x) => s + x[c], 0) / 4));
+      // a calm top edge (a wall, sky) can be continued upwards: the photo moves down and the masthead does not cover the face
+      const top = Array.from({ length: Math.floor(info.width / 4) }, (_, x) => at(x * 4, 1).reduce((a, b) => a + b, 0) / 3);
+      const calmTop = Math.max(...top) - Math.min(...top) < 70;
       const plain = spread < 14;   // one colour in all corners = a packshot
       const ratio = info.height / info.width;
       const full = !plain && ratio >= 1.2;
       const score = (full ? 10 : 0) + (full ? Math.min(ratio, 1.6) : 0) + (plain ? 3 : 0) - i * 0.2;
-      if (!best || score > best.score) best = { url, full, bg: plain ? `rgb(${avg.join(",")})` : "", score };
+      if (!best || score > best.score) best = { url, full, bg: plain ? `rgb(${avg.join(",")})` : "", score, calmTop };
     } catch { /* the next photo */ }
   }
   if (!best) return null;
-  return { img: await photo(best.url, 1400), full: best.full || !best.bg, bg: best.bg || "#0d0b0a", light: Boolean(best.bg) && best.bg.match(/\d+/g)!.every((n) => Number(n) > 150) };
+  const full = best.full || !best.bg;
+  let img = await photo(best.url, 1400);
+  if (img) {
+    const src = Buffer.from(img.slice(img.indexOf(",") + 1), "base64");
+    const DOWN = 290;
+    let out: Buffer | null = null;
+    if (full && best.calmTop) {
+      const body = await sharp(src).resize(W, H - DOWN, { fit: "cover", position: "top" }).toBuffer();
+      const band = await sharp(await sharp(body).extract({ left: 0, top: 0, width: W, height: 2 }).resize(W, DOWN + 6, { fit: "fill" }).toBuffer()).blur(14).toBuffer();
+      out = await sharp({ create: { width: W, height: H, channels: 3, background: "#0d0b0a" } }).composite([{ input: body, top: DOWN, left: 0 }, { input: band, top: 0, left: 0 }]).jpeg({ quality: 90 }).toBuffer();
+    } else if (!full) out = await sharp(src).trim({ threshold: 12 }).jpeg({ quality: 92 }).toBuffer().catch(() => null);   // no empty margins around a packshot
+    if (out) img = `data:image/jpeg;base64,${out.toString("base64")}`;
+  }
+  return { img, full, bg: best.bg || "#0d0b0a", light: Boolean(best.bg) && best.bg.match(/\d+/g)!.every((n) => Number(n) > 150) };
 }
 
 async function frame(d: StoryData) {
@@ -132,17 +148,17 @@ async function frame(d: StoryData) {
       <div style={{ display: "flex", width: W, height: H, background: c?.bg ?? "#0d0b0a", position: "relative" }}>
         {c?.img ? (full
           ? <img src={c.img} width={W} height={H} style={{ position: "absolute", top: 0, left: 0, objectFit: "cover" }} alt="" />
-          : <img src={c.img} width={W} height={1000} style={{ position: "absolute", top: 440, left: 0, objectFit: "contain" }} alt="" />) : null}
+          : <img src={c.img} width={900} height={770} style={{ position: "absolute", top: 510, left: 90, objectFit: "contain" }} alt="" />) : null}
         {full ? <div style={{ display: "flex", position: "absolute", top: 0, left: 0, width: W, height: 620, background: "linear-gradient(180deg, rgba(13,11,10,0.55) 0%, rgba(13,11,10,0) 100%)" }} /> : null}
         {full ? <div style={{ display: "flex", position: "absolute", top: 960, left: 0, width: W, height: 960, background: "linear-gradient(180deg, rgba(13,11,10,0) 0%, rgba(13,11,10,0.82) 75%)" }} /> : null}
-        <div style={{ display: "flex", flexDirection: "column", position: "absolute", top: 210, left: 0, width: W, alignItems: "center" }}>
+        <div style={{ display: "flex", flexDirection: "column", position: "absolute", top: 170, left: 0, width: W, alignItems: "center" }}>
           <div style={{ display: "flex", fontFamily: SERIF, fontSize: 236, lineHeight: 1, letterSpacing: 6, color: ink }}>DEESSE</div>
           {d.kicker ? <div style={{ display: "flex", marginTop: 14, fontFamily: SANS, fontWeight: 600, fontSize: 30, letterSpacing: 12, color: soft, textTransform: "uppercase" }}>{d.kicker}</div> : null}
         </div>
         <div style={{ display: "flex", flexDirection: "column", position: "absolute", left: 72, right: 72, bottom: 300, gap: 22 }}>
           <div style={{ display: "flex", fontFamily: SERIF, fontSize: 118, lineHeight: 1, color: ink }}>{d.headline}</div>
           <div style={{ display: "flex", alignItems: "baseline", gap: 26, fontFamily: SANS, fontSize: 38, color: ink }}>
-            {d.sub || p?.title ? <div style={{ display: "flex" }}>{(d.sub || p?.title || "").slice(0, 40)}</div> : null}
+            {p?.title || d.sub ? <div style={{ display: "flex" }}>{p?.title && p.title.length <= 44 ? p.title : d.sub || p?.title}</div> : null}
             {d.showPrice && p ? <div style={{ display: "flex", fontWeight: 600, color: soft }}>{eur(p.price)}</div> : null}
           </div>
           <div style={{ display: "flex", alignSelf: "flex-start", marginTop: 14, fontFamily: SANS, fontWeight: 600, fontSize: 36, color: light ? "#ffffff" : "#171310", background: light ? "#171310" : "#ffffff", padding: "24px 44px", borderRadius: 999 }}>{d.cta || "deesse.ee"}</div>
