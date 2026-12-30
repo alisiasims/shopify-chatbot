@@ -21,7 +21,7 @@ import { getCatalog, heights } from "./catalog";
 import { activePromotions } from "./shopify";
 
 export type StoryData = {
-  layout: "product" | "collage" | "text" | "photo" | "duel" | "list";
+  layout: "product" | "collage" | "text" | "photo" | "duel" | "list" | "cover";
   /** owner 13.12 («однообразно»): the day format this frame belongs to (FORMATS) */
   format?: string;
   /** layout list: 2-3 short numbered points */
@@ -72,11 +72,14 @@ Language (owner 14.11): the shop's Instagram is ENGLISH ONLY - every word on eve
 FACTS (owner 14.11): a number about a product (heel height, platform, size) may come ONLY from that product's own catalog line (column «heel»); never guess it from the model name or the photo. A heel-height comparison uses only products that HAVE a heel value, each frame's text must match the products shown (write heights as 7″ / 8″ / 9″ → three products whose heel column says exactly 7, 8 and 9 in). If the catalog has no product for a height, leave that height out.
 ONE WORLD PER FRAME (owner 14.11): all products in one frame (collage) belong to the same use - pole / exotic dance shoes with dancewear; bikini-fitness / stage-competition shoes (column «use» says bikini / fitness / competition stage) never next to pole or dancewear, they are a different audience; lingerie and swimwear are their own worlds too.
 Rules: use ONLY products from the catalog list (by handle), in stock; never write prices yourself (the picture shows the real price from the catalog when showPrice is true); never invent discounts, codes or promotions - only the ones listed as running; no health claims; no competitor names.
-Answer ONLY with JSON: {"frames":[{"slot":"HH:MM","pillar":"...","layout":"product|collage|text|photo","theme":"dark|light","asset":"asset id (photo layout only)","products":["handle",...],"kicker":"max 18 chars","headline":"max 28 chars","sub":"max 60 chars","body":"text layout only, max 160 chars","cta":"max 34 chars","showPrice":true|false,"why":"one sentence for the owner in Russian"}]}
+Answer ONLY with JSON: {"frames":[{"slot":"HH:MM","pillar":"...","layout":"cover|product|collage|text|photo|duel|list","theme":"dark|light","asset":"asset id (photo layout only)","products":["handle",...],"kicker":"max 18 chars","headline":"max 28 chars","sub":"max 60 chars","body":"text layout only, max 160 chars","cta":"max 34 chars","showPrice":true|false,"why":"one sentence for the owner in Russian"}]}
 layout product = one product (1 handle); collage = 2-3 products (a look / a choice); duel = exactly 2 products big side by side with «OR» between them (this-or-that, two colours, two heel heights); list = a numbered mini-guide: "points" = 2-3 short lines (max 60 chars each), 0-1 product as a small picture; text = a tip or a message (0-1 product as a small picture); photo = an owner's photo (0-1 product for the price).
 For layout list add "points":["...","..."] to the frame JSON.`;
 
 // owner 13.12 («однообразно»): a different DAY FORMAT every story day, least recently used first
+// owner 30.12 («номер 1»): only the magazine COVER for now. Setting smm_format = "all" brings the other formats back.
+const COVER = { id: "cover", brief: "MAGAZINE COVER: every frame is the cover of a fashion magazine called DEESSE: ONE product per frame, its photo full screen, almost no text. All frames of the day are one ISSUE with one theme (kicker, the same on every frame, e.g. «THE RED ISSUE», «THE SHOW ISSUE», «NEW IN»), each frame another product, different categories where they fit one world. headline = 1-3 strong words like a cover line (never a sentence, never the product name), sub = the product's short name (max 40 chars). layout is always «cover», showPrice true." };
+const COVER_CTA = "Reply LINK and get it in DM";
 const FORMATS: { id: string; brief: string }[] = [
   { id: "this_or_that", brief: "THIS OR THAT: 2-3 «duel» frames (two products, same world: two colours, two heel heights, boots vs sandals, two bodysuits) + one closing frame. Playful, the viewer picks." },
   { id: "one_hero", brief: "ONE HERO, DEEP DIVE: the whole day is about ONE product (not shown in the last 4 weeks): frame 1 the product big, frame 2 a «list» of 2-3 real features from its catalog text, frame 3 how to wear it (collage with 1-2 matching items), frame 4 price + where to find it." },
@@ -89,6 +92,7 @@ const FORMATS: { id: string; brief: string }[] = [
   { id: "myth_or_fact", brief: "MYTH OR FACT: 2-3 «text» or «list» frames with a common myth about pole shoes / dancewear and the real answer (only facts that are true and need no health claims), each answer pointing to a real product; last frame a product." },
 ];
 async function pickFormat(day: string) {
+  if ((await setting("smm_format")) !== "all") return COVER;
   let log: { day: string; f: string }[] = [];
   try { log = JSON.parse((await setting("smm_formats")) || "[]"); } catch { log = []; }
   const done = log.find((x) => x.day === day);
@@ -197,8 +201,8 @@ async function planOnce(user: string, perDay: number, slots: string[], byHandle:
     const asked = (Array.isArray(f.products) ? f.products : []).map(String);
     const handles = asked.map(norm).filter((h) => byHandle.get(h)?.inStock).slice(0, 3);
     if (asked.length && handles.length < asked.length) skipped.push(...asked.filter((h) => !byHandle.get(norm(h))?.inStock));
-    const layout = (["product", "collage", "text", "photo", "duel", "list"].includes(String(f.layout)) ? String(f.layout) : "product") as StoryData["layout"];
-    if ((layout === "product" && handles.length < 1) || (layout === "collage" && handles.length < 2) || (layout === "duel" && handles.length < 2)) continue;
+    const layout = fmtId === "cover" ? "cover" : (["product", "collage", "text", "photo", "duel", "list"].includes(String(f.layout)) ? String(f.layout) : "product") as StoryData["layout"];
+    if (((layout === "product" || layout === "cover") && handles.length < 1) || (layout === "collage" && handles.length < 2) || (layout === "duel" && handles.length < 2)) continue;
     const points = layout === "list" ? (Array.isArray(f.points) ? f.points : []).map((x) => String(x).trim().slice(0, 70)).filter(Boolean).slice(0, 3) : [];
     if (layout === "list" && points.length < 2) { skipped.push("list without points"); continue; }   // an unknown product -> skip the frame
     const assetId = layout === "photo" ? String(f.asset || "").trim() : "";
@@ -210,6 +214,7 @@ async function planOnce(user: string, perDay: number, slots: string[], byHandle:
       products: handles.map((h) => { const p = byHandle.get(h)!; return { handle: h, title: p.title, image: p.image ?? null, price: p.priceMin, compareAt: p.compareAt && p.compareAt > p.priceMin ? p.compareAt : null, url: p.url }; }),
     };
     if (layout === "duel") data.products = data.products.slice(0, 2);
+    if (layout === "cover") { data.products = data.products.slice(0, 1); data.cta = COVER_CTA; }
     const shown = [data.kicker, data.headline, data.sub, data.body, data.cta, ...(data.points ?? [])].join(" ");
     if (!offerOk && OFFER_RE.test(shown)) { skipped.push(`offer again: «${data.headline}»`); continue; }
     if (/[\u0400-\u04FF]|[õÕäÄöÖüÜšŠžŽ]/.test(shown)) { skipped.push(`not English: «${data.headline}»`); continue; }   // owner 14.11: English only
@@ -264,7 +269,7 @@ async function toOwner(text: string) {
 }
 function caption(r: { day: string; slot: string; status: string }, d: StoryData) {
   const dm = r.day.split("-").reverse().slice(0, 2).join(".");
-  return `📲 Сторис @deesse_style · ${dm} ${r.slot} · ${d.pillar}${d.format ? ` · формат дня: ${d.format}` : ""}\n${d.headline}${d.points?.length ? `\n${d.points.map((x, i) => `${i + 1}. ${x}`).join("\n")}` : ""}${d.sub ? `\n${d.sub}` : ""}${d.products.length ? `\n🛍 ${d.products.map((p) => p.title).join(" · ")}` : ""}${d.why ? `\n💡 ${d.why}` : ""}${r.status === "approved" ? "\n✅ одобрено, выйдет по расписанию" : ""}`;
+  return `📲 Сторис @deesse_style · ${dm} ${r.slot} · ${d.pillar}${d.format ? ` · формат дня: ${d.format}` : ""}\n${d.headline}${d.points?.length ? `\n${d.points.map((x, i) => `${i + 1}. ${x}`).join("\n")}` : ""}${d.sub ? `\n${d.sub}` : ""}${d.products.length ? `\n🛍 ${d.products.map((p) => `${p.title}\n${p.url}`).join("\n")}` : ""}${d.why ? `\n💡 ${d.why}` : ""}${r.status === "approved" ? "\n✅ одобрено, выйдет по расписанию" : ""}`;
 }
 export async function sendCard(id: string) {
   const r = await prisma.storyPost.findUnique({ where: { id } });
@@ -372,6 +377,14 @@ async function publishStory(id: string) {
   }
 }
 
+/** The story a client replied to (Instagram gives its media id): our frame's products, so Deisi can send the link at once. */
+export async function storyProducts(mediaId?: string) {
+  if (!mediaId) return null;
+  const r = await prisma.storyPost.findFirst({ where: { igMediaId: mediaId } }).catch(() => null);
+  const d = r?.data as unknown as StoryData | undefined;
+  return d?.products?.length ? d.products.map((p) => ({ handle: p.handle, title: p.title, url: p.url })) : null;
+}
+
 // ---------- timer ----------
 export function startSmmTimer() {
   const tick = async () => {
@@ -383,6 +396,14 @@ export function startSmmTimer() {
         const t0 = tallinn();
         const res = await prisma.storyPost.updateMany({ where: { day: { gte: t0.date }, status: { in: ["pending", "approved"] } }, data: { status: "rejected", decidedBy: "owner 13.12: stories paused" } });
         console.log(`[smm] paused by owner, cancelled ${res.count} frames`);
+      }
+      // owner 30.12 («номер 1»): three sample covers for her to look at while the stories are still paused (never published)
+      if (await once("smm_cover_sample:2026-12-30")) {
+        const frames = await buildFrames("2027-01-03", 0, ["12:30", "19:00", "21:00"]);
+        for (const f of frames) {
+          const r = await prisma.storyPost.create({ data: { day: "2027-01-03", slot: f.slot, status: "skipped", decidedBy: "sample 30.12", data: f.data as unknown as object } });
+          console.log(`[smm] cover sample ${appUrl()}/api/smm/img/${r.id}.jpg ${f.data.products[0]?.handle}`);
+        }
       }
       if ((await setting("smm_on")) === "off") return;
       if (!(await approverChat())) return;   // nothing runs until the owner has registered her private chat («/smm <code>»)

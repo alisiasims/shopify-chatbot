@@ -18,6 +18,8 @@ export type CatalogProduct = {
   productType: string;
   body: string;
   image: string | null;
+  /** up to 6 photos (stories pick the best one for a cover) */
+  images?: string[];
   priceMin: number;
   priceMax: number;
   compareAt: number | null;
@@ -294,6 +296,7 @@ function normalize(raw: RawProduct): CatalogProduct {
     productType: raw.product_type || "",
     body: stripHtml(raw.body_html || "").slice(0, 1500),
     image: raw.images?.[0]?.src ?? null,
+    images: (raw.images ?? []).slice(0, 6).map((i) => i.src),
     priceMin: prices.length ? Math.min(...prices) : 0,
     priceMax: prices.length ? Math.max(...prices) : 0,
     compareAt: compare.length ? Math.max(...compare) : null,

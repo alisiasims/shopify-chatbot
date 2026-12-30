@@ -209,6 +209,7 @@ export async function runAgent(session: SessionForAgent, files: IncomingFile[] =
   const [rules, examples, promos] = shopMode
     ? await Promise.all([rulesBlock().catch(() => ""), similarExamples(lastUser?.content ?? "").catch(() => ""), activePromotions().catch(() => null)])
     : (["", "", null] as [string, string, null]);
+  const storyItems = (lastUser?.meta as { storyItems?: { title: string; url: string; handle: string }[] } | null)?.storyItems;
   const turnNotes = [
     `Now in Tallinn: ${new Date().toLocaleString("en-GB", { timeZone: "Europe/Tallinn", dateStyle: "full", timeStyle: "short" })}.`,
     replyLang ? `LANGUAGE NOW: the client's latest message is in ${replyLang}. Write your whole reply in ${replyLang}, even if earlier messages of this conversation (or your own earlier replies) were in another language.` : "",
@@ -216,7 +217,10 @@ export async function runAgent(session: SessionForAgent, files: IncomingFile[] =
     welcomeCode
       ? `WELCOME GIFT (owner 16.11): this is the client's FIRST conversation with us on Instagram. Start with the owner's greeting in the client's language - RU «Привет, богиня! 💗 Добро пожаловать в DEESSE community! ✨», EN «Hey, goddess! 💗 Welcome to the DEESSE community! ✨», ET «Hei, jumalanna! 💗 Tere tulemast DEESSE kogukonda! ✨» - then answer her question, then add ONE short line in the owner's words: RU «В честь нашего знакомства дарим тебе скидку 10% на первый заказ по промокоду ${welcomeCode} 🫶», EN «Here's a little welcome gift — 10% OFF your first order with code ${welcomeCode} 🫶», ET «Väikeseks tervituskingituseks saad oma esimeselt tellimuselt 10% soodustust koodiga ${welcomeCode} 🫶» (other languages: the same meaning). Cart links you make already include the code. Do not thank her for following (we do not know if she follows). Leave the gift line out for spam, collaboration offers, complaints, returns or problems with an existing order. Never repeat the code later unless she asks.`
       : "",
-    (lastUser?.meta as { storyReply?: boolean } | null)?.storyReply
+    storyItems?.length
+      ? `STORY REPLY (owner 30.12): the client's latest message answers OUR INSTAGRAM STORY that showed: ${storyItems.map((x) => `«${x.title}» ${x.url} (handle ${x.handle})`).join("; ")}. The story says «Reply LINK and get it in DM». «LINK», «+», an emoji, «цена?», «want» or any short reaction = she wants THIS product: look it up with get_product and send its link and price at once in one short warm message, then ask only her size. Never ask which product she means and never call ask_team for it.`
+      : "",
+    (lastUser?.meta as { storyReply?: boolean } | null)?.storyReply && !storyItems?.length
       ? "STORY REPLY (PM 25.12): the client's latest message is a REPLY TO OUR INSTAGRAM STORY - you cannot see the story. A short reply (a word or two, «+», an emoji) is her reaction to that story, NOT a question: never answer it as a question about opening hours, prices or products. If the active promotions or your rules explain the story, answer from them; otherwise thank her warmly in one line, say a colleague will answer here about the story, and call ask_team once («ответ на сторис: <her words>»). A full question in a story reply is answered normally."
       : "",
     greeted ? "You already greeted this client in this conversation: do not greet again and do not introduce yourself again, go straight to the answer." : "",

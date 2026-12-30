@@ -768,3 +768,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   questions (24 h), and «пообщалась / связалась / можно закрыть задачу / talked / close the task» = the colleague handled it, Deisi stays silent (staff.ts saidDone). Before 4
   messages for one matter -> after 2. Weekly feedback told the team to give #1919's client the note date 17.12.2026 (passed): a passed note date now says «уже прошла — уточните
   новую у поставщика» (teamFeedback datePassed). Calls: 1 hang-up (card OK). Meta 5 ACTIVE + payment, shop campaign 7,25 of 10 € today. Railway SUCCESS.
+- 30.12 STORIES = MAGAZINE COVER (owner 20:56 «номер 1 и кнопка со ссылкой на этот товар»): smm.ts format `cover` only (Setting smm_format = "all" brings the other formats back), layout `cover` in smm-render.tsx (best photo of the
+  product, masthead DEESSE, 1-3 words, name + price). The Instagram API cannot place link stickers -> the frame says «Reply LINK and get it in DM»; api/meta stores the products of the story she answered (StoryPost.igMediaId -> meta.storyItems)
+  and Deisi sends the link + price at once. The owner's card also carries the product link (posting by hand with a link sticker). Stories stay PAUSED («/smm on») until she likes the samples (once smm_cover_sample:2026-12-30, log «[smm] cover sample»).
+  The reply -> link path is not seen on a real client yet.

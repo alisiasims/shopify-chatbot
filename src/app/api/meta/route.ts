@@ -1,3 +1,4 @@
+import { storyProducts } from "@/lib/shop/smm";
 import crypto from "node:crypto";
 import { after, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -174,12 +175,13 @@ async function handle(channel: "instagram" | "messenger", ev: MetaEvent) {
       data: { channel, externalId: senderId, title: (text || "Photo").slice(0, 40), model: "claude", temperature: 0.5, topP: 1 },
     });
   if (mid && (await prisma.message.findFirst({ where: { sessionId: session.id, meta: { path: ["mid"], equals: mid } } }))) return;
+  const storyItems = ev.message!.reply_to?.story ? await storyProducts(ev.message!.reply_to.story.id) : null;
   const mine = await prisma.message.create({
     data: {
       sessionId: session.id,
       role: "user",
       content: text,
-      meta: { mid, ...(ev.message!.reply_to?.story ? { storyReply: true } : {}) },
+      meta: { mid, ...(ev.message!.reply_to?.story ? { storyReply: true } : {}), ...(storyItems ? { storyItems } : {}) },
       ...(files.length ? { attachments: files.map((f) => ({ name: f.name, type: f.type })) } : {}),
     },
   });
