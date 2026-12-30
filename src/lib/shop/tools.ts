@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { appUrl, notifyTeam, notifyTeamId, telegramTarget, tg } from "@/lib/notify";
 import type { ToolDef } from "@/lib/llm";
@@ -6,7 +7,7 @@ import { SHOP_URL, type Channel } from "./knowledge";
 import { paymentSmsText, sendSms, smsReady } from "./sms";
 import { productFacts } from "./productFacts";
 import { exchangeQuote, mergeClientCase } from "./cases";
-import { admin, adminReady, createOrder, deliveryOptions, orderByNumber, orderByTracking, orderForTeam, ordersByEmail, shippingCountryCode, type OrderItem } from "./shopify";
+import { admin, adminReady, createOrder, deliveryOptions, orderByNumber, orderByTracking, orderForTeam, ordersByEmail, shippingCountryCode, parseShippingQuote, type ShippingQuote, type OrderItem } from "./shopify";
 
 /** Team notices are in Russian (owner 06.11: Yulia does not read Estonian). */
 const CHANNEL_RU: Record<string, string> = { phone: "звонок", web: "чат на сайте", instagram: "Instagram", messenger: "Messenger", email: "почта", app: "тест" };
@@ -123,6 +124,7 @@ export function toolDefs(channel: Channel): ToolDef[] {
               properties: {
                 items: { type: "array", items: { type: "object", properties: { variant_id: { type: "string" }, quantity: { type: "integer" } }, required: ["variant_id"] } },
                 delivery_title: { type: "string", description: "exact title from delivery_options" },
+                delivery_quote: { type: "string", description: "Exact price from the selected delivery_options result, e.g. 12.30 EUR, when available. Do not invent it." },
                 first_name: { type: "string" },
                 last_name: { type: "string" },
                 email: { type: "string" },
@@ -278,6 +280,27 @@ type Input = Record<string, unknown>;
 export const taskToday = (t: string) => /сегодня/i.test(t) && !/завтра/i.test(t);
 export const taskTomorrowMorning = (t: string) => /завтра(?!к)/i.test(t) && (/(^|\D)(0?[7-9]|1[0-4]):[0-5]\d/.test(t) || /до\s*15:00|утр(ом|а)\b|утром/i.test(t));
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : v == null ? "" : String(v));
+
+// Hash the normalized destination into the idempotency key; never put the address in a setting key or log.
+function shippingOrderKey(session: string, items: OrderItem[], title: string, country: string, input: Input): string {
+  const clean = (v: unknown) => str(v).normalize("NFC").replace(/\s+/gu, " ").toLowerCase();
+  const identity = JSON.stringify([session, items.map((i) => `${str(i.variant_id)}x${Number(i.quantity) || 1}`).sort(),
+    clean(title), country, clean(input.city), clean(input.zip).replace(/\s+/gu, ""), clean(input.address1)]);
+  return `order_once:${session}:destination:${createHash("sha256").update(identity).digest("hex")}`;
+}
+
+// An optional quoted amount must never create a second draft when a retry omitted it.
+// Check its exact cents/currency against the previously created draft rather than vary the idempotency key.
+function reuseShippingOrder(value: string, quote: ShippingQuote | null): string {
+  if (!quote) return value;
+  try {
+    const delivery = JSON.parse(value).delivery;
+    const match = typeof delivery === "string" ? /\(([^()]*)\)$/.exec(delivery) : null;
+    const previous = parseShippingQuote(match?.[1]);
+    if (previous?.cents === quote.cents && previous.currency === quote.currency) return value;
+  } catch { /* do not reuse an unverifiable draft price */ }
+  return JSON.stringify({ error: "An existing draft for this destination has a different or unverified delivery price. Ask the team to review it; do not make a second draft or send the previous payment link." });
+}
 
 /** PM 24.11: supplier / partner letters of the last 10 days (Deisi's skip_email category=partner notes) that name a model code of these order items. */
 async function supplierNews(items: string[]): Promise<string[]> {
@@ -523,6 +546,8 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       const items = Array.isArray(input.items) ? (input.items as OrderItem[]) : [];
       const country = shippingCountryCode(input.country);
       if (!country) return JSON.stringify({ error: "Need the exact two-letter destination country code. Confirm the country and call delivery_options again before creating an order." });
+      const quote = parseShippingQuote(input.delivery_quote);
+      if (input.delivery_quote != null && !quote) return JSON.stringify({ error: "Use the exact EUR price from delivery_options, or omit delivery_quote if none was returned." });
       const email = str(input.email).toLowerCase();
       // owner 18.11: on a call the link can go by SMS to the caller's number - then the e-mail is optional (she types it on the payment page)
       const bySms = ctx.channel === "phone" && Boolean(ctx.callerPhone) && smsReady() && (input.send_sms === true || !email.includes("@"));
@@ -536,7 +561,7 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       }
       // PM 30.12 (call conv_2501mb33: the first create_order was «abandoned due to user input» by ElevenLabs but still ran on our side, the agent
       // called it again 3 s later -> TWO draft orders #D616 + #D617 and two payment SMS): the same order of the same chat within 15 min is made ONCE.
-      const orderKey = `order_once:${ctx.sessionId}:${items.map((i) => `${str(i.variant_id)}x${Number(i.quantity) || 1}`).sort().join(",")}:${str(input.delivery_title).slice(0, 60)}`;
+      const orderKey = shippingOrderKey(ctx.sessionId, items, str(input.delivery_title), country, input);
       const already = await prisma.setting.findUnique({ where: { key: orderKey } }).catch(() => null);
       if (already && Date.now() - already.updatedAt.getTime() < 15 * 60e3) {
         for (let i = 0; i < 12 && already.value === "pending"; i++) {
@@ -545,9 +570,10 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
           if (again) already.value = again.value;
         }
         if (already.value !== "pending") {
-          console.log(`[order] same order again in ${ctx.sessionId} -> kept ${already.value.slice(0, 80)}`);
-          return already.value;
+          console.log(`[order] same destination order again -> reused existing draft`);
+          return reuseShippingOrder(already.value, quote);
         }
+        return JSON.stringify({ error: "The order is still being made - wait a moment; do not call create_order again." });
       }
       let claimed = true;
       if (!already) await prisma.setting.create({ data: { key: orderKey, value: "pending" } }).catch(() => { claimed = false; });
@@ -556,7 +582,7 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
         for (let i = 0; i < 12; i++) {
           await new Promise((r) => setTimeout(r, 1000));
           const row = await prisma.setting.findUnique({ where: { key: orderKey } }).catch(() => null);
-          if (row && row.value !== "pending") { console.log(`[order] parallel same order in ${ctx.sessionId} -> kept`); return row.value; }
+          if (row && row.value !== "pending") { console.log(`[order] parallel same destination order -> reused existing draft`); return reuseShippingOrder(row.value, quote); }
         }
         return JSON.stringify({ error: "The order is still being made - wait a moment; do not call create_order again." });
       }
@@ -571,6 +597,7 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
           last_name: str(input.last_name) || undefined,
         },
         deliveryTitle: str(input.delivery_title),
+        deliveryQuote: quote ?? undefined,
         email: email.includes("@") ? email : undefined,
         phone: str(input.phone) || (ctx.channel === "phone" ? ctx.callerPhone || undefined : undefined),
         note: str(input.note) || undefined,

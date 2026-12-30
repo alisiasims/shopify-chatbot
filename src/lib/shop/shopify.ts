@@ -72,6 +72,16 @@ export type Address = {
 
 type Rate = { handle: string; title: string; price: { amount: string } };
 
+// delivery_options quotes shop currency EUR. Keep exact cents and currency for revalidation.
+export type ShippingQuote = { cents: number; currency: "EUR" };
+export function parseShippingQuote(value: unknown): ShippingQuote | null {
+  if (typeof value !== "string") return null;
+  const match = /^(\d+(?:\.\d{1,2})?)\s+EUR$/i.exec(value.trim());
+  if (!match) return null;
+  const cents = Math.round(Number(match[1]) * 100);
+  return Number.isSafeInteger(cents) ? { cents, currency: "EUR" } : null;
+}
+
 function lineItems(items: OrderItem[]) {
   return items.map((i) => ({
     variantId: `gid://shopify/ProductVariant/${String(i.variant_id).replace(/\D/g, "")}`,
@@ -162,6 +172,7 @@ export async function createOrder(opts: {
   items: OrderItem[];
   address: Address;
   deliveryTitle: string;
+  deliveryQuote?: ShippingQuote;
   email?: string;
   phone?: string;
   note?: string;
@@ -177,6 +188,8 @@ export async function createOrder(opts: {
     calc.availableShippingRates.find((r) => r.title.toLowerCase().includes(wanted) || wanted.includes(r.title.toLowerCase()));
   if (!rate)
     return { error: "This delivery option is not available for this address. Call delivery_options again and use an exact title.", options: calc.availableShippingRates.map((r) => r.title) };
+  if (opts.deliveryQuote && (opts.deliveryQuote.currency !== "EUR" || !Number.isFinite(Number(rate.price.amount)) || Math.round(Number(rate.price.amount) * 100) !== opts.deliveryQuote.cents))
+    return { error: "The delivery price changed. Call delivery_options again and get the client’s confirmation of the new quote before creating the order." };
 
   const data = await admin<{
     draftOrderCreate: {
