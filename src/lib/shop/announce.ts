@@ -88,6 +88,11 @@ const ANNOUNCEMENTS: { id: string; text?: string; make?: () => Promise<string> }
     },
   },
   {
+    // PM 30.12: the weekly feedback of 19:32 gave #1919's client the note date 17.12.2026, which has passed
+    id: "2026-12-30-feedback-1919",
+    text: "Поправка к сводке за неделю: по #1919 дата в заметке (17.12) уже прошла, клиентке её не называйте. Уточните у поставщика новую дату и сообщите её клиентке.",
+  },
+  {
     // PM 16.12: the weekly feedback of 19:34 listed a fully refunded order as a waiting pre-order
     id: "2026-12-16-feedback-1899",
     text: "Поправка к сводке за неделю: заказ #1899 из списка предзаказов вычеркните. Деньги по нему уже возвращены, клиентке писать о сроках не нужно. Остальные шесть в силе.",
