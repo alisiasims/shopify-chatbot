@@ -66,6 +66,7 @@ async function shopFacts(since: Date) {
 }
 
 async function teamFacts(since: Date) {
+  await import("./teamOps").then((m) => m.closeAnsweredInChat(14)).catch(() => 0);
   const [qs, handoffs, tasks, log] = await Promise.all([
     prisma.staffQuestion.findMany({ where: { createdAt: { gte: since } }, orderBy: { createdAt: "asc" } }),
     prisma.handoff.findMany({ where: { createdAt: { gte: since }, status: { not: "merged" } }, select: { status: true, createdAt: true, summary: true } }),

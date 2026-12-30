@@ -772,3 +772,8 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   product, masthead DEESSE, 1-3 words, name + price). The Instagram API cannot place link stickers -> the frame says «Reply LINK and get it in DM»; api/meta stores the products of the story she answered (StoryPost.igMediaId -> meta.storyItems)
   and Deisi sends the link + price at once. The owner's card also carries the product link (posting by hand with a link sticker). Stories stay PAUSED («/smm on») until she likes the samples (once smm_cover_sample:2026-12-30, log «[smm] cover sample»).
   The reply -> link path is not seen on a real client yet.
+- 30.12 PM (~19:50Z, window 17:45-19:45Z): the weekly team feedback (19:32 Tallinn) listed 4 «open» Deisi questions (India shipping, 3 HCR winners) that the team had answered
+  in the Instagram chats on 29.12 before the in-chat closing went live, and said «ответ занимает около 41 часа». teamOps.closeAnsweredInChat(): a question still «asked» whose chat
+  has a team message after it = answered (by «команда в чате»), run before every reminder and the weekly feedback; one-off fix:questions_answered_in_chat_2026-12-30.
+  Report Yuliia 19:59 («она не Kotryna, она Catherine»): the client typed «Kotryna» herself (Lithuanian form of Catherine) - no Deisi error; Deisi saved the rule. Owner 19:53
+  «Индия уже подключена» - the India client got the team's answer 29.12 and has not replied. Team chat otherwise needed (#1940 urgent repeat, return #2020-R1). Calls 0; Meta 5 ACTIVE + payment.

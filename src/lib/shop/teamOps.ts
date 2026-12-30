@@ -287,6 +287,22 @@ export function shortSummary(summary: string, max = 220): string {
  * came in the same minute as the shift list). Each request is reminded at most twice (after 1 h, then 3+ h later), urgent ones first;
  * nothing is sent within an hour after the shift list, which already shows everybody who waits.
  */
+// PM 30.12: the weekly feedback (17:32) told the team to answer 4 «open» questions (India shipping, 3 HCR winners) that the team had already
+// answered IN the Instagram chats on 29.12 before the in-chat closing (meta route) went live -> any question still «asked» whose chat has a
+// team message after it counts as answered, also for messages saved before that fix. Run before every reminder / feedback count.
+export async function closeAnsweredInChat(days = 14): Promise<number> {
+  const asked = await prisma.staffQuestion.findMany({ where: { status: "asked", createdAt: { gte: new Date(Date.now() - days * 86400_000) } }, select: { id: true, sessionId: true, createdAt: true } }).catch(() => []);
+  let n = 0;
+  for (const q of asked) {
+    const team = await prisma.message.findFirst({ where: { sessionId: q.sessionId, role: "assistant", createdAt: { gt: q.createdAt }, OR: [{ meta: { path: ["engine"], equals: "team" } }, { meta: { path: ["by"], equals: "team" } }] }, orderBy: { createdAt: "asc" }, select: { content: true, createdAt: true } }).catch(() => null);
+    if (!team) continue;
+    await prisma.staffQuestion.update({ where: { id: q.id }, data: { status: "answered", answer: team.content.slice(0, 2000), by: "команда в чате", answeredAt: team.createdAt } }).catch(() => {});
+    n++;
+  }
+  if (n) console.log(`[team] questions answered in the chat closed ${n}`);
+  return n;
+}
+
 export async function remindWaiting() {
   if (!showroomOpen()) return 0;
   const now = Date.now();
@@ -296,6 +312,7 @@ export async function remindWaiting() {
   if (t.dow !== 0 && t.hour === 15 && t.minute < 30 && !list) return 0; // the shift list goes out in this tick
   // PM 18.11: Deisi's questions to the team (ask_team) stayed unanswered for a day (a fitting time for 23.11, «hooks or eyelets?»)
   // while the client waited in the chat -> one reminder per question, sent as a new message: a reply to it answers the question.
+  await closeAnsweredInChat(3);
   const asked = await prisma.staffQuestion.findMany({
     where: { status: "asked", createdAt: { lte: new Date(now - 60 * 60_000), gte: new Date(now - 3 * 86400_000) } },
     orderBy: { createdAt: "asc" },
@@ -472,6 +489,7 @@ export function startTeamTimer() {
       // owner 26.11 «добавь себестоимость в шопифай ко всем моделям»: Pleaser landed cost on 581 products, once
       // PM 01.12: client threads moved to spam by a Gmail emoji reaction («notification» skip) go back to the normal inbox (once)
       // owner 11.12: studio phone option B - Twilio «primary handler fails» -> /api/voice/fallback rings the admins (insurance)
+      if (await once("fix:questions_answered_in_chat_2026-12-30")) void closeAnsweredInChat(30).catch((e) => console.error("[team] close answered", e));
       if (await once("fix:studio_voice_fallback_2026-12-11")) void setVoiceFallback("+37258989356").catch((e) => console.error("[voice-fallback] set", e));
       if (await once("fix:spam_client_threads_2026-12-01")) void (async () => {
         const rows = await prisma.chatSession.findMany({ where: { topic: "spam", updatedAt: { gte: new Date(Date.now() - 30 * 864e5) } }, select: { id: true } });
