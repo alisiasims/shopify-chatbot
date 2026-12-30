@@ -756,3 +756,6 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   (2) IG #1972: the 15:50 deploy cut a team pause on her «Спасибо» -> «⏰ Клиентка ждёт ответа в Instagram» at 16:05 nobody needed. lostHolds: no card when her last message is a thanks / ok.
   Team chat 15:45-17:45Z: 4 Deisi messages (lost-hold card, invoice paid #2075, #1940 urgent) -> 1 needless. Yuliia moved shop talk with the admins into this chat (17:29) - Deisi stayed silent, OK.
   Calls (shop) 0; Meta 5 accounts ACTIVE + payment, shop campaign 8,77 of 10 € today.
+- 30.12 PM (~09:50Z, window 07:45-09:45Z): call conv_2501mb33 (gift card 100 €, pickup today) - ElevenLabs marked the first create_order «abandoned due to user input» but our webhook
+  still made it; the agent called again 3 s later -> draft orders #D616 + #D617, two payment SMS, two 🧾 cards. tools.ts create_order: the same chat + items + delivery within 15 min
+  returns the first result (Setting order_once:<session>:<items>:<delivery>; a parallel call waits up to 12 s). Both drafts unpaid, #D616 left. No new web / IG / e-mail chats; no admin reports.
