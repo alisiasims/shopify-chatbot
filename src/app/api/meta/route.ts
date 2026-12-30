@@ -98,6 +98,8 @@ async function learnFromTeam(channel: "instagram" | "messenger", ev: MetaEvent) 
   if (question) await saveExample(question, text, `${channel}_team`, null, `${channel}:${ev.message!.mid ?? Date.now()}`);
 }
 
+const THANKS_ONLY = /^(спасибо( большое| огромное)?|спс|благодарю|ок|окей|хорошо|понятно|ясно|поняла|супер|отлично|ait[aä]h( teile)?|t[aä]nan|selge|okei|thanks|thank you|ok|okay|great|got it|kiitos)[\s!.,)❤️❣️💕💗🙏👍😊🥰🌹🫶]*$/iu;
+
 async function teamHold(sessionId: string, messageId: string, since: Date): Promise<"go" | "team" | "newer"> {
   if (!showroomOpen()) return "go";
   const set = await prisma.setting.findUnique({ where: { key: "meta_team_pause_min" } }).catch(() => null);
@@ -224,6 +226,15 @@ async function handle(channel: "instagram" | "messenger", ev: MetaEvent) {
   // 15 минут достаточно»; the studio's rule since 18.11): a chat where a person of the team wrote in the last 3 h, during showroom hours ->
   // Deisi waits (Setting meta_team_pause_min, default 15; 0 = off). The team answers -> she stays silent; nobody answers -> she answers.
   const held = await teamHold(session.id, mine.id, mine.createdAt);
+  // PM 30.12 (IG #1972: the team wrote «компенсация отправлена», the client «Спасибо», Deisi answered it 15 min later and the team was still
+  // talking): a bare thanks / ok to a TEAM message in a chat the team leads needs no answer from Deisi.
+  if (held === "go" && !files.length && THANKS_ONLY.test(text.trim())) {
+    const prev = await prisma.message.findFirst({ where: { sessionId: session.id, role: "assistant", createdAt: { lt: mine.createdAt } }, orderBy: { createdAt: "desc" }, select: { meta: true, createdAt: true } });
+    if ((prev?.meta as { engine?: string } | null)?.engine === "team" && Date.now() - prev!.createdAt.getTime() < 6 * 3600_000) {
+      console.log("[meta] thanks to the team - no answer");
+      return;
+    }
+  }
   if (held !== "go") {
     if (files.length && held === "newer") carried.set(session.id, [...(carried.get(session.id) ?? []), ...files]);
     console.log(`[meta] team pause: ${held}`);
