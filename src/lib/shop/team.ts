@@ -43,6 +43,11 @@ const TEAM_TOOLS: ToolDef[] = [
     input_schema: { type: "object", properties: { query: { type: "string" }, all: { type: "boolean" } }, required: ["query"] },
   },
   {
+    name: "delete_draft_order",
+    description: "Delete a Shopify DRAFT order (#D…) that Deisi made, when the team asks («удали #D617», a duplicate / wrong / not needed unpaid draft). Only an unpaid draft made by Deisi; anything else - the team deletes it in Shopify. Answer in one line what was deleted.",
+    input_schema: { type: "object", properties: { draft_number: { type: "string" } }, required: ["draft_number"] },
+  },
+  {
     name: "order_hold",
     description:
       "Remember that a paid order is NOT to be shipped yet for a reason agreed with the client (waiting for the supplier's delivery, the client asked to wait, exchange in progress). It leaves the «оплачены, отправить» list and is shown as «ждут поставку / согласовано». clear=true removes the mark (the order can be shipped).",
@@ -253,6 +258,10 @@ async function teamTool(name: string, input: Record<string, unknown>, ctx: ToolC
     case "delete_draft": {
       const { deleteDraft } = await import("./gmailDrafts");
       return JSON.stringify(await deleteDraft(s(input.query), !!input.all, String(input.by || "команда")));
+    }
+    case "delete_draft_order": {
+      const { deleteDeisiDraftOrder } = await import("./shopify");
+      return JSON.stringify(await deleteDeisiDraftOrder(s(input.draft_number)));
     }
     case "order_hold": {
       const { setOrderHold } = await import("./teamOps");

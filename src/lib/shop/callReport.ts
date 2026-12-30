@@ -41,7 +41,15 @@ export async function toRussian(text: string, kind: "summary" | "title" = "summa
 export function cleanTranslation(out: string, original: string, kind: "summary" | "title") {
   const meta = /^\s*(wait\b|note\b|actually\b|hmm\b|let me\b|i should\b|i'll\b|okay,? |ok,? |translation:)/i;
   const isRu = (t: string) => (t.match(/[а-яё]/gi) || []).length > (t.match(/[a-z]/gi) || []).length;
-  const lines = out.split(/\n+/).map((l) => l.trim()).filter((l) => l && !meta.test(l) && isRu(l));
+  let lines = out.split(/\n+/).map((l) => l.trim()).filter((l) => l && !meta.test(l) && isRu(l));
+  // PM 30.12 (call card: «…Кристи planned to visit the showroom…» + «Исправление последней фразы: …»): the translator's own correction
+  // replaces the line before it and is never shown as a line of its own
+  const fixed: string[] = [];
+  for (const l of lines) {
+    const m = l.match(/^(?:исправлени[ея]|поправка|уточнение)[^:]{0,40}:\s*(.+)$/i);
+    if (m) { if (fixed.length) fixed.pop(); fixed.push(m[1]); } else fixed.push(l);
+  }
+  lines = fixed;
   if (!lines.length) return original;
   if (kind === "title") {
     const t = lines[0].replace(/^[«"'“]+|[»"'”]+$/g, "").replace(/\s*\(.*$/, "").trim();

@@ -417,7 +417,9 @@ export async function findOrdersForTeam(q: string) {
   const draftNo = raw.match(/^#?\s*(D\d+)$/i)?.[1]?.toUpperCase();
   if (draftNo) {
     const d = await admin<{ draftOrders: { nodes: DraftNode[] } }>(`query($q: String!) { draftOrders(first: 5, query: $q) { nodes { ${DRAFT_FIELDS} } } }`, { q: `name:${draftNo}` });
-    const hit = d.draftOrders.nodes.filter((x) => x.name.replace("#", "").toUpperCase() === draftNo);
+    let hit = d.draftOrders.nodes.filter((x) => x.name.replace("#", "").toUpperCase() === draftNo);
+    // PM 30.12 (Yuliia: «#D617 нужно удалить» -> «поиск не находит ни #D617, ни #D616»): the name: search can miss - look in the 50 newest drafts
+    if (!hit.length) hit = (await recentDrafts()).filter((x) => x.name.replace("#", "").toUpperCase() === draftNo);
     return { drafts: hit.map(draftView), orders: [] };
   }
   if (/^#?\d{3,}$/.test(raw)) {
@@ -519,4 +521,25 @@ export async function customerByPhone(phone: string) {
   const c = data.customers.nodes[0];
   if (!c) return null;
   return { firstName: (c.firstName || "").trim(), orders: Number(c.numberOfOrders) || 0, latest: c.orders.nodes.map(view) };
+}
+
+/**
+ * PM 30.12 (Yuliia 12:57 «ты сделала 2 одинаковых заказа, #D617 нужно удалить» -> «удалить черновик я не могу»): the team asks to delete a
+ * draft order Deisi made (an unpaid duplicate / mistake). Only an OPEN draft (not paid, not completed) whose note says Deisi made it.
+ */
+export async function deleteDeisiDraftOrder(no: string) {
+  const draftNo = no.trim().match(/^#?\s*(D\d+)$/i)?.[1]?.toUpperCase();
+  if (!draftNo) return { error: "Нужен номер черновика вида #D617" };
+  const d = (await recentDrafts()).find((x) => x.name.replace("#", "").toUpperCase() === draftNo);
+  if (!d) return { error: `Черновик #${draftNo} не найден среди последних 50 (возможно, уже удалён)` };
+  if (d.status !== "OPEN" && d.status !== "INVOICE_SENT") return { error: `#${draftNo} уже ${d.status === "COMPLETED" ? "оплачен и стал заказом" : d.status} - не удаляю` };
+  const n = await admin<{ draftOrder: { tags: string[] } | null }>(`query($id: ID!) { draftOrder(id: $id) { tags } }`, { id: d.id }).catch(() => null);
+  if (!(n?.draftOrder?.tags || []).some((t) => t.toLowerCase() === "deisi")) return { error: `#${draftNo} сделан не Дейси - удалите его в Shopify сами, если нужно` };
+  const r = await admin<{ draftOrderDelete: { deletedId: string | null; userErrors: { message: string }[] } }>(
+    `mutation($input: DraftOrderDeleteInput!) { draftOrderDelete(input: $input) { deletedId userErrors { message } } }`,
+    { input: { id: d.id } },
+  );
+  if (!r.draftOrderDelete.deletedId) return { error: r.draftOrderDelete.userErrors.map((e) => e.message).join("; ") || "не удалось удалить" };
+  console.log(`[team] draft order ${d.name} deleted`);
+  return { ok: true, deleted: d.name, total: Number(d.totalPriceSet.shopMoney.amount).toFixed(2) + " EUR" };
 }

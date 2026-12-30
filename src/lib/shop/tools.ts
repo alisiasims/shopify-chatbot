@@ -883,10 +883,14 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
         const letter = await prisma.message.findFirst({ where: { sessionId: ctx.sessionId, role: "user" }, orderBy: { createdAt: "desc" }, select: { content: true } }).catch(() => null);
         const parcel = await parcelOrders(`${s?.title ?? ""} ${str(input.reason)} ${letter?.content ?? ""}`).catch(() => "");
         const text = (`Письмо поставщика / партнёра: ${s?.customerName || s?.customerEmail || ""} · «${(s?.title ?? "").slice(0, 80)}». ${str(input.reason)}`.slice(0, 500) + parcel + gone).slice(0, 1500);
-        const open = await prisma.teamTask.findFirst({ where: { sessionId: ctx.sessionId, status: "open" } });
+        // PM 30.12 («Re: Возврат клиенту» from arved@deesse.ee = our own accountant's payment order -> a task card with the client's IBAN nobody
+        // had to act on): a letter from our own addresses is internal - no task, no card; account numbers never go into a task / card.
+        const internal = /@(deesse\.ee|deessestudio\.ee)$/i.test((s?.customerEmail ?? "").trim());
+        const open = internal ? true : await prisma.teamTask.findFirst({ where: { sessionId: ctx.sessionId, status: "open" } });
+        if (internal) console.log("[email] partner letter from our own address - no task");
         if (!open) {
-          const task = await prisma.teamTask.create({ data: { text, sessionId: ctx.sessionId, by: "Дейси" } });
-          const tgId = await notifyTeamId(`📝 Письмо от поставщика / партнёра: ${text.replace(/^Письмо поставщика \/ партнёра: /, "")}\n(сделали — кнопка ниже или 👍 на это сообщение)`, undefined, [[{ text: "✅ Готово", callback_data: `td:${task.id}` }]]);
+          const task = await prisma.teamTask.create({ data: { text: maskIban(text), sessionId: ctx.sessionId, by: "Дейси" } });
+          const tgId = await notifyTeamId(`📝 Письмо от поставщика / партнёра: ${maskIban(text).replace(/^Письмо поставщика \/ партнёра: /, "")}\n(сделали — кнопка ниже или 👍 на это сообщение)`, undefined, [[{ text: "✅ Готово", callback_data: `td:${task.id}` }]]);
           if (tgId) await prisma.teamTask.update({ where: { id: task.id }, data: { tgMessageId: tgId } });
         }
       }
@@ -938,4 +942,9 @@ export function sameQuestion(prev: string, next: string): boolean {
   if (!b.length) return true;
   const newWords = b.filter((w) => !a.has(w));
   return newWords.length <= Math.max(2, Math.round(b.length * 0.2));
+}
+
+/** PM 30.12: a bank account number (IBAN) is shown as EE07…1222 in team tasks / cards. */
+export function maskIban(t: string) {
+  return t.replace(/\b([A-Z]{2}\d{2})[A-Z0-9 ]{8,30}?(\d{4})\b/g, (m, a: string, b: string) => (/\d{10}/.test(m.replace(/ /g, "")) ? `${a}…${b}` : m));
 }
