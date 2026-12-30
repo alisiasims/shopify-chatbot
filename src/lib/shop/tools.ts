@@ -6,7 +6,7 @@ import { SHOP_URL, type Channel } from "./knowledge";
 import { paymentSmsText, sendSms, smsReady } from "./sms";
 import { productFacts } from "./productFacts";
 import { exchangeQuote, mergeClientCase } from "./cases";
-import { admin, adminReady, createOrder, deliveryOptions, orderByNumber, orderByTracking, orderForTeam, ordersByEmail, type OrderItem } from "./shopify";
+import { admin, adminReady, createOrder, deliveryOptions, orderByNumber, orderByTracking, orderForTeam, ordersByEmail, shippingCountryCode, type OrderItem } from "./shopify";
 
 /** Team notices are in Russian (owner 06.11: Yulia does not read Estonian). */
 const CHANNEL_RU: Record<string, string> = { phone: "звонок", web: "чат на сайте", instagram: "Instagram", messenger: "Messenger", email: "почта", app: "тест" };
@@ -106,7 +106,7 @@ export function toolDefs(channel: Channel): ToolDef[] {
               type: "object",
               properties: {
                 items: { type: "array", items: { type: "object", properties: { variant_id: { type: "string" }, quantity: { type: "integer" } }, required: ["variant_id"] } },
-                country: { type: "string", description: "ISO code, e.g. EE, LV, FI" },
+                country: { type: "string", description: "Exact two-letter destination country/territory code, e.g. EE, IN, AT, AU; never a country name or a guessed default" },
                 city: { type: "string" },
                 zip: { type: "string" },
                 address1: { type: "string", description: "street address, for couriers" },
@@ -127,7 +127,7 @@ export function toolDefs(channel: Channel): ToolDef[] {
                 last_name: { type: "string" },
                 email: { type: "string" },
                 phone: { type: "string" },
-                country: { type: "string" },
+                country: { type: "string", description: "Exact two-letter destination code used in delivery_options" },
                 city: { type: "string" },
                 zip: { type: "string" },
                 address1: { type: "string" },
@@ -494,7 +494,8 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
     case "delivery_options": {
       const items = Array.isArray(input.items) ? (input.items as OrderItem[]) : [];
       if (!items.length) return JSON.stringify({ error: "Choose the products first (variant_id from get_product)." });
-      const country = str(input.country) || "EE";
+      const country = shippingCountryCode(input.country);
+      if (!country) return JSON.stringify({ error: "Need the exact two-letter destination country code. Ask the client to confirm the country; do not guess or default to Estonia." });
       const city = str(input.city) || undefined;
       let zip = str(input.zip) || undefined;
       const address1 = str(input.address1) || undefined;
@@ -520,6 +521,8 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
     }
     case "create_order": {
       const items = Array.isArray(input.items) ? (input.items as OrderItem[]) : [];
+      const country = shippingCountryCode(input.country);
+      if (!country) return JSON.stringify({ error: "Need the exact two-letter destination country code. Confirm the country and call delivery_options again before creating an order." });
       const email = str(input.email).toLowerCase();
       // owner 18.11: on a call the link can go by SMS to the caller's number - then the e-mail is optional (she types it on the payment page)
       const bySms = ctx.channel === "phone" && Boolean(ctx.callerPhone) && smsReady() && (input.send_sms === true || !email.includes("@"));
@@ -560,7 +563,7 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       const res = await createOrder({
         items,
         address: {
-          country: str(input.country) || "EE",
+          country,
           city: str(input.city) || undefined,
           zip: str(input.zip) || undefined,
           address1: str(input.address1) || undefined,
