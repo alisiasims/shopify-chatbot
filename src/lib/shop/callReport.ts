@@ -174,7 +174,7 @@ export async function noteCallTool(conversationId: string, tool: string) {
 export async function callActions(conversationId: string): Promise<string[]> {
   const tools = ((await setting(`call_tools:${conversationId}`)) || "").split(",").filter(Boolean);
   const names: Record<string, string> = {
-    create_order: "оформила заказ (ссылка на оплату ушла на e-mail)", handoff_to_human: "передала команде", add_team_task: "поставила задачу команде",
+    create_order: "оформила заказ (ссылка на оплату ушла клиентке)", handoff_to_human: "передала команде", add_team_task: "поставила задачу команде",
     order_status: "проверила заказ", search_products: "искала товары", get_product: "смотрела товар", delivery_options: "считала доставку",
   };
   return tools.filter((t) => t !== "save_call_note").map((t) => names[t] || t);

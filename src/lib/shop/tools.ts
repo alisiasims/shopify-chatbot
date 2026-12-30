@@ -531,6 +531,32 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
         if (!found) return JSON.stringify({ error: `Unknown variant_id ${str(it.variant_id)}. Use variant_id from get_product.` });
         if (!ctx.out.products.includes(found.product.handle)) ctx.out.products.push(found.product.handle);
       }
+      // PM 30.12 (call conv_2501mb33: the first create_order was «abandoned due to user input» by ElevenLabs but still ran on our side, the agent
+      // called it again 3 s later -> TWO draft orders #D616 + #D617 and two payment SMS): the same order of the same chat within 15 min is made ONCE.
+      const orderKey = `order_once:${ctx.sessionId}:${items.map((i) => `${str(i.variant_id)}x${Number(i.quantity) || 1}`).sort().join(",")}:${str(input.delivery_title).slice(0, 60)}`;
+      const already = await prisma.setting.findUnique({ where: { key: orderKey } }).catch(() => null);
+      if (already && Date.now() - already.updatedAt.getTime() < 15 * 60e3) {
+        for (let i = 0; i < 12 && already.value === "pending"; i++) {
+          await new Promise((r) => setTimeout(r, 1000));
+          const again = await prisma.setting.findUnique({ where: { key: orderKey } }).catch(() => null);
+          if (again) already.value = again.value;
+        }
+        if (already.value !== "pending") {
+          console.log(`[order] same order again in ${ctx.sessionId} -> kept ${already.value.slice(0, 80)}`);
+          return already.value;
+        }
+      }
+      let claimed = true;
+      if (!already) await prisma.setting.create({ data: { key: orderKey, value: "pending" } }).catch(() => { claimed = false; });
+      else await prisma.setting.update({ where: { key: orderKey }, data: { value: "pending" } }).catch(() => {});
+      if (!claimed) {   // a parallel call made the row a moment ago: wait for its result
+        for (let i = 0; i < 12; i++) {
+          await new Promise((r) => setTimeout(r, 1000));
+          const row = await prisma.setting.findUnique({ where: { key: orderKey } }).catch(() => null);
+          if (row && row.value !== "pending") { console.log(`[order] parallel same order in ${ctx.sessionId} -> kept`); return row.value; }
+        }
+        return JSON.stringify({ error: "The order is still being made - wait a moment; do not call create_order again." });
+      }
       const res = await createOrder({
         items,
         address: {
@@ -549,7 +575,7 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
         tags: ["deisi", ctx.channel],
         sendInvoice: ctx.channel === "phone" && email.includes("@"),   // owner 14.11: on a call the payment link goes to the client's e-mail
       });
-      if ("error" in res) return JSON.stringify(res);
+      if ("error" in res) { await prisma.setting.delete({ where: { key: orderKey } }).catch(() => {}); return JSON.stringify(res); }
       let sms: { ok: boolean; error?: string } | null = null;
       if (bySms && ctx.callerPhone) sms = await sendSms(ctx.callerPhone, paymentSmsText(str(input.lang), res.name, res.total, res.paymentUrl));
       ctx.out.cartUrl = res.paymentUrl;
@@ -560,7 +586,7 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
       });
       const sentTo = [email.includes("@") ? email : "", sms ? (sms.ok ? "SMS ✅" : `SMS ❌ ${sms.error}`) : ""].filter(Boolean).join(" · ");
       await notifyTeam(`🧾 Дейси оформила заказ ${res.name} · ${res.total} · ${res.delivery}\n${sentTo} · ждёт оплаты по ссылке (${CHANNEL_RU[ctx.channel] ?? ctx.channel})`);
-      return JSON.stringify({
+      const orderResult = JSON.stringify({
         order: res.name,
         payment_url: res.paymentUrl,
         total_with_delivery: res.total,
@@ -578,6 +604,8 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
             }
           : { note: "Give the client the payment link. The order is confirmed by e-mail after payment; if the client cannot pay by card, offer a colleague's help." }),
       });
+      await prisma.setting.update({ where: { key: orderKey }, data: { value: orderResult } }).catch(() => {});
+      return orderResult;
     }
     case "exchange_quote": {
       const email = ctx.verifiedEmail || str(input.email);
