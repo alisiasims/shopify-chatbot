@@ -1,3 +1,4 @@
+import { withSeason } from "@/lib/shop/seasonGreeting";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { parseFiles } from "@/lib/files";
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
     // owner 20.11: e-mails the shop sends itself (answers to web-chat clients who left the site) - the script sends them and acks
     if (b.op === "outbox") {
       const rows = await prisma.setting.findMany({ where: { key: { startsWith: "outbox:" } }, take: 20, orderBy: { updatedAt: "asc" } });
-      return NextResponse.json({ mails: rows.map((r) => ({ id: r.key.slice(7), ...JSON.parse(r.value) })) });
+      return NextResponse.json({ mails: rows.map((r) => { const m = JSON.parse(r.value); return { id: r.key.slice(7), ...m, text: withSeason(String(m.text || "")) }; }) });
     }
     // owner 27.11 («Дейси не видит черновики в Gmail»): the bridge reports reply drafts, deletes the ones the team asked to drop
     if (b.op === "drafts") { const { syncDrafts } = await import("@/lib/shop/gmailDrafts"); return NextResponse.json(await syncDrafts(b.drafts)); }

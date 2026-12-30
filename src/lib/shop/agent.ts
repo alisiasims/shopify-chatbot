@@ -1,3 +1,4 @@
+import { withSeason } from "./seasonGreeting";
 import { prisma } from "@/lib/prisma";
 import { callClaude, hasApiKey, type ContentBlock, type LlmMessage } from "@/lib/llm";
 import { SHOP_PERSONA_NAME, isSalesAgentPrompt } from "@/lib/default-prompts";
@@ -325,6 +326,7 @@ export async function runAgent(session: SessionForAgent, files: IncomingFile[] =
   if (channel === "instagram" || channel === "messenger") text = plainText(text);
   // owner 05.11 (like at the studio): every Estonian answer gets a native Estonian editor pass
   if (replyLang === "Estonian" && text !== "SKIP") text = await polishEt(text);
+  if (channel === "email" && text !== "SKIP") text = withSeason(text);   // owner 30.12
 
   // review copy for Claude's daily checks (owner 05.11: «контролировать и постоянно улучшать Дейси»): contacts are masked
   if (channel !== "app") {
