@@ -759,3 +759,7 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
 - 30.12 PM (~09:50Z, window 07:45-09:45Z): call conv_2501mb33 (gift card 100 €, pickup today) - ElevenLabs marked the first create_order «abandoned due to user input» but our webhook
   still made it; the agent called again 3 s later -> draft orders #D616 + #D617, two payment SMS, two 🧾 cards. tools.ts create_order: the same chat + items + delivery within 15 min
   returns the first result (Setting order_once:<session>:<items>:<delivery>; a parallel call waits up to 12 s). Both drafts unpaid, #D616 left. No new web / IG / e-mail chats; no admin reports.
+- 30.12 PM (~13:50Z, window 11:45-13:45Z): report Yuliia 12:57 (#D617 duplicate draft «нужно удалить» -> Deisi «не могу, поиск не находит») -> team tool delete_draft_order
+  (only OPEN / INVOICE_SENT drafts tagged deisi) + findOrdersForTeam falls back to the 50 newest drafts (9cdd025). skip_email partner from @deesse.ee / @deessestudio.ee = internal,
+  no task / card (accountant's payment order with a client IBAN), tasks mask IBANs. IG: a bare thanks / ok to a team message gets no Deisi answer after the team pause (6213f24).
+  callReport.cleanTranslation: «Исправление …: <text>» replaces the previous line. Calls 0 (shop); Meta 5 ACTIVE.
