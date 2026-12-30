@@ -38,7 +38,7 @@ type RawProduct = {
   tags: string[] | string;
   options: { name: string; values: string[] }[];
   variants: { id: number; title: string; available: boolean; price: string; compare_at_price: string | null; sku?: string | null }[];
-  images: { src: string }[];
+  images: { src: string; width?: number }[];
 };
 
 let memory: { at: number; items: CatalogProduct[] } | null = null;
@@ -296,7 +296,7 @@ function normalize(raw: RawProduct): CatalogProduct {
     productType: raw.product_type || "",
     body: stripHtml(raw.body_html || "").slice(0, 1500),
     image: raw.images?.[0]?.src ?? null,
-    images: (raw.images ?? []).slice(0, 6).map((i) => i.src),
+    images: (raw.images ?? []).slice(0, 8).sort((a, b) => Number((b.width ?? 1000) >= 900) - Number((a.width ?? 1000) >= 900)).slice(0, 6).map((i) => i.src),   // sharp photos first
     priceMin: prices.length ? Math.min(...prices) : 0,
     priceMax: prices.length ? Math.max(...prices) : 0,
     compareAt: compare.length ? Math.max(...compare) : null,

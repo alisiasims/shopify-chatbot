@@ -1,3 +1,4 @@
+import { mailSafe } from "@/lib/shop/mailSafe";
 import { withSeason } from "@/lib/shop/seasonGreeting";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
     // owner 20.11: e-mails the shop sends itself (answers to web-chat clients who left the site) - the script sends them and acks
     if (b.op === "outbox") {
       const rows = await prisma.setting.findMany({ where: { key: { startsWith: "outbox:" } }, take: 20, orderBy: { updatedAt: "asc" } });
-      return NextResponse.json({ mails: rows.map((r) => { const m = JSON.parse(r.value); return { id: r.key.slice(7), ...m, text: withSeason(String(m.text || "")) }; }) });
+      return NextResponse.json({ mails: rows.map((r) => { const m = JSON.parse(r.value); return { id: r.key.slice(7), ...m, text: mailSafe(withSeason(String(m.text || ""))), subject: mailSafe(String(m.subject || ""), true) }; }) });
     }
     // owner 27.11 («Дейси не видит черновики в Gmail»): the bridge reports reply drafts, deletes the ones the team asked to drop
     if (b.op === "drafts") { const { syncDrafts } = await import("@/lib/shop/gmailDrafts"); return NextResponse.json(await syncDrafts(b.drafts)); }
@@ -97,7 +98,7 @@ export async function POST(request: Request) {
       const seen = await prisma.message.findFirst({ where: { sessionId: session.id, role: "user", meta: { path: ["gmailMessageId"], equals: messageId } } });
       if (seen) {
         const answer = await prisma.message.findFirst({ where: { sessionId: session.id, role: "assistant", createdAt: { gte: seen.createdAt } }, orderBy: { createdAt: "asc" } });
-        if (answer) return NextResponse.json(answer.content === "SKIP" ? { action: "skip", category: "seen" } : { action: "draft", text: answer.content });
+        if (answer) return NextResponse.json(answer.content === "SKIP" ? { action: "skip", category: "seen" } : { action: "draft", text: mailSafe(answer.content) });
       }
     }
 
@@ -133,7 +134,7 @@ export async function POST(request: Request) {
 
     if (reply.meta.skip?.category === "invoice") return NextResponse.json(await invoice(b, fromEmail, subject, reply.meta.skip.reason));
     if (reply.meta.skip || reply.text.trim() === "SKIP") return NextResponse.json({ action: "skip", category: reply.meta.skip?.category ?? "other" });
-    return NextResponse.json({ action: "draft", text: reply.text, handoff: Boolean(reply.meta.handoff) });
+    return NextResponse.json({ action: "draft", text: mailSafe(reply.text), handoff: Boolean(reply.meta.handoff) });
   } catch (e) {
     console.error("[email]", e);
     return NextResponse.json({ error: "failed" }, { status: 500 });
