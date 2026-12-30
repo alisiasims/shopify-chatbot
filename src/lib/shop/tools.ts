@@ -575,6 +575,16 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
         }
         return JSON.stringify({ error: "The order is still being made - wait a moment; do not call create_order again." });
       }
+      // During the key migration only, a recent exact legacy key may be an in-flight draft or a retry
+      // for an unknown destination. Never reuse its payment link or create a possible duplicate.
+      const legacyOrderKey = `order_once:${ctx.sessionId}:${items.map((i) => `${str(i.variant_id)}x${Number(i.quantity) || 1}`).sort().join(",")}:${str(input.delivery_title).slice(0, 60)}`;
+      try {
+        const legacy = await prisma.setting.findUnique({ where: { key: legacyOrderKey }, select: { updatedAt: true } });
+        if (legacy && Date.now() - legacy.updatedAt.getTime() < 15 * 60e3)
+          return JSON.stringify({ error: "An order with the same items and delivery option was recently started in the previous version. Ask the team to check the existing draft and destination; do not make a duplicate or reuse an unverified payment link." });
+      } catch {
+        return JSON.stringify({ error: "Unable to verify whether this order is already being made. Ask the team to check before trying again." });
+      }
       let claimed = true;
       if (!already) await prisma.setting.create({ data: { key: orderKey, value: "pending" } }).catch(() => { claimed = false; });
       else await prisma.setting.update({ where: { key: orderKey }, data: { value: "pending" } }).catch(() => {});

@@ -103,3 +103,21 @@ test('a stale customer quote is revalidated by Shopify before any draft-order mu
   assert.match(result.error,/delivery price changed/i);
   assert.equal(h.calls.length,1);assert.match(h.calls[0],/draftOrderCalculate/);
 });
+
+test('recent exact legacy pending or completed draft is never reused or duplicated', async()=>{
+  for (const value of ['pending', JSON.stringify({order:'OLD',payment_url:'https://test.invalid/old'})]) {
+    const h=orderHarness();
+    h.rows.set('order_once:synthetic:123x1:FedEx same title',{value,updatedAt:new Date()});
+    const result=await h.run(input);
+    assert.match(result.error,/previous version/);
+    assert.equal(h.calls.length,0);
+    assert.equal(result.payment_url,undefined);
+  }
+});
+test('expired or unrelated legacy keys do not block a new destination order',async()=>{
+  const h=orderHarness();
+  h.rows.set('order_once:synthetic:123x1:FedEx same title',{value:'pending',updatedAt:new Date(Date.now()-16*60e3)});
+  h.rows.set('order_once:other:123x1:FedEx same title',{value:'pending',updatedAt:new Date()});
+  const result=await h.run(input);
+  assert.equal(result.order,'MOCK-1');assert.equal(h.calls.length,1);
+});
