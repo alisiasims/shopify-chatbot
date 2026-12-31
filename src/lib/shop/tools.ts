@@ -675,6 +675,10 @@ export async function runTool(name: string, input: Input, ctx: ToolContext): Pro
         if (cc) await prisma.setting.delete({ where: { key: `contact_card:${ctx.sessionId}` } }).catch(() => null);
       }
       const hasContact = Boolean(email || session.customerEmail);
+      // PM 31.12 (IG #1972): on Instagram / Messenger the team answers in this chat - Deisi promised «she will write to you at <e-mail>»
+      if (ctx.channel === "instagram" || ctx.channel === "messenger") {
+        return JSON.stringify({ ok: true, note: "Saved. Tell the client a colleague will answer here in this chat, usually within one business day. Do not name her e-mail address." });
+      }
       return JSON.stringify({
         ok: true,
         note: hasContact
