@@ -777,3 +777,4 @@ Next.js (App Router, TypeScript), Tailwind CSS, shadcn/ui, Lucide-React, Prisma 
   has a team message after it = answered (by «команда в чате»), run before every reminder and the weekly feedback; one-off fix:questions_answered_in_chat_2026-12-30.
   Report Yuliia 19:59 («она не Kotryna, она Catherine»): the client typed «Kotryna» herself (Lithuanian form of Catherine) - no Deisi error; Deisi saved the rule. Owner 19:53
   «Индия уже подключена» - the India client got the team's answer 29.12 and has not replied. Team chat otherwise needed (#1940 urgent repeat, return #2020-R1). Calls 0; Meta 5 ACTIVE + payment.
+- 31.12 LETTERS: GmailApp breaks every emoji (subject loses it, text shows «������») -> src/lib/shop/mailSafe.ts cleans everything /api/email hands to the Gmail bridge (outbox, drafts). Emoji may stay in chats.
