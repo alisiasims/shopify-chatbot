@@ -526,6 +526,17 @@ export function startTeamTimer() {
         where: { approved: true, createdAt: { gte: new Date("2026-11-25T00:00:00Z") }, OR: ["advent", "адвент", "advendi", "окошк"].flatMap((w) => [{ answer: { contains: w, mode: "insensitive" as const } }, { question: { contains: w, mode: "insensitive" as const } }]) },
         data: { approved: false },
       }).then((r) => console.log(`[team] advent examples switched off ${r.count}`)).catch((e) => console.error("[team] advent examples", e));
+      // PM 02.01: the Pleaser QC letter task («компенсации за брак не будет») got the «архивируйте FLAMINGO-808G / 808GF» list by mistake
+      if (await once("fix:pleaser_qc_gone_list_2027-01-02")) void (async () => {
+        const tasks = await prisma.teamTask.findMany({ where: { status: "open", text: { contains: "Эта модель ещё на сайте" } } });
+        let n = 0;
+        for (const t of tasks) {
+          if (!/брак/i.test(t.text) || /discontinu|снят\w* с производства|больше не/i.test(t.text)) continue;
+          await prisma.teamTask.update({ where: { id: t.id }, data: { text: t.text.split("\nЭта модель ещё на сайте")[0] } });
+          n++;
+        }
+        console.log(`[team] QC task gone list removed ${n}`);
+      })().catch((e) => console.error("[team] QC task gone list", e));
       // PM 26.12: the #2059 letter of 18:04 (failed answer) had no open request -> one without a new message (the team was told at 18:12);
       // it now gets the usual reminders and stands in the next shift list, unless the team has answered from Gmail meanwhile.
       if (await once("fix:open_request_2059_2026-12-26")) void (async () => {

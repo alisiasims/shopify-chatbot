@@ -301,7 +301,8 @@ async function supplierNews(items: string[]): Promise<string[]> {
 /** Growth 25.11 (Юлия 25.11: «если по заказу узнаем, что модели нет и не будет, её надо архивировать на сайте»; COURTLY3005/BNY task stood 42 h):
  * a supplier letter that says a model is discontinued / will not come back -> the products of that model still on the site, with sizes and an admin link,
  * so the team archives (or fixes sizes) in one click. Read-only: Deisi never changes the catalog herself. */
-const GONE_RE = /discontinu|no longer (?:be )?(?:produc|availab|made)|out of production|not (?:be )?restock|won.?t (?:be )?restock|end of life|сним\w* с производства|сняли с производства|снят\w* с производства|не будет|не выпуска|больше не (?:производ|выпуска|будет)|рестока ждать не стоит/i;
+// PM 02.01: a bare «не будет» matched «компенсации за брак не будет» (Pleaser QC letter) -> the team was told to archive 808G / 808GF
+const GONE_RE = /discontinu|no longer (?:be )?(?:produc|availab|made)|out of production|not (?:be )?restock|won.?t (?:be )?restock|end of life|сним\w* с производства|сняли с производства|снят\w* с производства|не будет (?:в наличии|в продаже|выпуска|производ|поставок|поступ|доступ)|не выпуска|больше не (?:производ|выпуска|будет)|рестока ждать не стоит/i;
 export async function goneModelsOnSite(text: string): Promise<string> {
   if (!GONE_RE.test(text)) return "";
   const norm = (x: string) => x.toUpperCase().replace(/[^A-Z0-9]/g, "");
