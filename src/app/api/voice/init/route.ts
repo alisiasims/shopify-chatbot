@@ -49,9 +49,13 @@ function studioGreeting(n: string, lang: string, _next: Next) {
 
 function reply(v: { known: string; first_name: string; info: string; lang?: string; next?: Next }, who: "shop" | "studio" = "shop", rules = "") {
   const first = v.known === "yes" && v.first_name ? (who === "studio" ? studioGreeting(v.first_name, v.lang || "", v.next) : GREETING.shop(v.first_name)) : "";
+  // PM 02.01 (studio call conv_8301: greeted «Здравствуйте, Katrin!», she said «Halo?» and Deisi answered in ESTONIAN - the agent's own language
+  // stays et, only the first message is overridden): the language of a one-language greeting is told to the agent in caller_info.
+  const greetLang = who === "studio" && first && !/Здравствуйте!/.test(first) ? (/[\u0400-\u04FF]/.test(first) ? "Russian" : "Estonian") : "";
+  const info = greetLang ? `LANGUAGE: you greeted her in ${greetLang}; answer in ${greetLang} from your first answer (a neutral word like «Halo / Алло / Jah» is no switch). ${v.info}` : v.info;
   return Response.json({
     type: "conversation_initiation_client_data",
-    dynamic_variables: { caller_known: v.known, caller_first_name: v.first_name, caller_info: v.info, ...(who === "shop" ? { team_rules: rules || "none" } : {}) },
+    dynamic_variables: { caller_known: v.known, caller_first_name: v.first_name, caller_info: info, ...(who === "shop" ? { team_rules: rules || "none" } : {}) },
     ...(first ? { conversation_config_override: { agent: { first_message: first } } } : {}),
   });
 }
