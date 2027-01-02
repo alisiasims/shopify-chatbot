@@ -83,8 +83,12 @@ export type CallInfo = {
 
 // PM 15.12 (studio conv_2401m9w7: the caller asked «перезвоните мне» and hung up after 23 s): the card only retold the talk, with
 // «язык et» for a Russian call and an English «Call ended by remote party» - nothing said that somebody has to call back.
-const ENDED_RU: [RegExp, string][] = [[/end_call/i, "Дейси попрощалась и закончила звонок"], [/silence|inactiv/i, "тишина в трубке"], [/max(imum)?[^.]*duration/i, "предел длины звонка"], [/remote party/i, "клиент положил трубку"]];
-export const endedRu = (e: string) => ENDED_RU.find(([re]) => re.test(e))?.[1] || e;
+const ENDED_RU: [RegExp, string][] = [[/end_call/i, "Дейси попрощалась и закончила звонок"], [/silence|inactiv/i, "тишина в трубке"], [/max(imum)?[^.]*duration/i, "предел длины звонка"], [/remote party/i, "клиент положил трубку"],
+  // PM 02.01 (website voice conv_4201mbbk: card «Окончание: Client disconnected: 1000»): a website session closed by the visitor
+  [/client disconnected/i, "клиентка закрыла голосовой чат"]];
+// anything else unknown stays out of the card rather than in English
+const ENDED_EN = /^[\x20-\x7e]+$/;
+export const endedRu = (e: string) => ENDED_RU.find(([re]) => re.test(e))?.[1] || (ENDED_EN.test(e) ? "" : e);
 /** The caller asked to be called back (ElevenLabs' English summary). */
 export const wantsCallback = (summary: string) =>
   /\b(call(ed|ing)?[ -]?back|callback|return (the|their|his|her) call|call (him|her|them) (back|on|at))\b/i.test(summary);
@@ -109,7 +113,7 @@ export async function callText(c: CallInfo, title = "📞 Звонок в маг
   ];
   if (c.summary) lines.push("", (await toRussian(c.summary.trim())).slice(0, 1500));
   if (c.actions?.length) lines.push("", `Дейси сделала: ${c.actions.join(", ")}`);
-  if (c.ended) lines.push(`Окончание: ${endedRu(c.ended)}`);
+  if (c.ended && endedRu(c.ended)) lines.push(`Окончание: ${endedRu(c.ended)}`);
   if (c.todo) lines.push(`Сделать: ${c.todo}`);
   return lines.join("\n");
 }
