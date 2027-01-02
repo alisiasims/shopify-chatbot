@@ -69,7 +69,9 @@ export async function POST(req: Request) {
   // growth 02.12 (studio 01.12: 4 of 5 calls hung up during Deisi's greeting, 0-11 s; the card read like a normal answered call
   // «Deisi introduced herself» - nobody called back): a short phone call where the caller said nothing = a lost caller -> «перезвоните»
   const sumAll = String(d.analysis?.transcript_summary || "");
-  const callerSpoke = /\b(user|caller|client|customer|she|he)\b[^.]{0,80}\b(ask|want|request|said|inquir|need|tri|call(ed)? (to|about)|book|change)/i.test(sumAll);
+  // PM 02.01 (shop conv_4901, 17 s): «The user then switched to Russian, expressing frustration about not being able to reach a human» got
+  // «Разговора не было — положил трубку сразу после приветствия»: speaking / complaining / switching language counts as speaking
+  const callerSpoke = /\b(user|caller|client|customer|she|he)\b[^.]{0,80}\b(ask|want|request|said|inquir|need|tri|call(ed)? (to|about)|book|change|express|complain|switch|spoke|speak|mention|explain|repl|respond)/i.test(sumAll);
   // PM 20.12 (shop conv_1301maa0, 49 s): the caller stayed silent, the agent ended the call, the same number called back 2 min later with
   // a real talk -> a full «📞 Звонок» card nobody needed. A silent call (up to 90 s) is handled like a hang-up: waits 5 min, dropped on a call-back.
   const silentCall = /\b(remained|was|stayed|kept) (silent|unresponsive)|\bdid(n't| not) (respond|speak|say anything|answer)|\bno (response|input|reply) (from|was)|\b(prolonged|continued|extended) silence|\bsilence (from|of) the (user|caller)/i.test(sumAll);
